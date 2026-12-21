@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import CreditFooter from "../CreditFooter.jsx";
 import {
   createEvent,
   deleteEvent,
@@ -114,6 +115,7 @@ function EventList({ onLogout }) {
           </button>
         ))}
       </section>
+      <CreditFooter />
     </main>
   );
 }
@@ -262,6 +264,7 @@ function EventEditor({ eventId, onLogout }) {
     return (
       <main className="page editor-page">
         <p className="muted">Loading event…</p>
+        <CreditFooter />
       </main>
     );
   }
@@ -273,6 +276,7 @@ function EventEditor({ eventId, onLogout }) {
         <button type="button" className="ghost-button" onClick={() => go("/")}>
           Back to events
         </button>
+        <CreditFooter />
       </main>
     );
   }
@@ -431,6 +435,7 @@ function EventEditor({ eventId, onLogout }) {
           Delete event
         </button>
       ) : null}
+      <CreditFooter />
     </main>
   );
 }

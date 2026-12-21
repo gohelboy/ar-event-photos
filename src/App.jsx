@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from "react";
+import CreditFooter from "./CreditFooter.jsx";
 import { isAdminSession, logoutAdmin } from "./lib/auth.js";
 import { readRoute } from "./lib/route.js";
 
@@ -10,6 +11,7 @@ function PageFallback({ guest }) {
   return (
     <main className={guest ? "guest-page attendee-page" : "page"}>
       <p className="muted">{guest ? "Loading event…" : "Loading…"}</p>
+      <CreditFooter />
     </main>
   );
 }

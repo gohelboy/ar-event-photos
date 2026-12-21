@@ -1,4 +1,5 @@
 import { useState } from "react";
+import CreditFooter from "../CreditFooter.jsx";
 import { loginAdmin } from "../lib/auth.js";
 
 export default function LoginPage({ onSuccess }) {
@@ -34,6 +35,7 @@ export default function LoginPage({ onSuccess }) {
           Sign in
         </button>
       </form>
+      <CreditFooter />
     </main>
   );
 }

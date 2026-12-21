@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from "react";
+import CreditFooter from "../CreditFooter.jsx";
 import { getGuestEvent } from "../lib/api.js";
 
 const ARViewer = lazy(() => import("../ar/ARViewer.jsx"));
@@ -62,6 +63,7 @@ export default function GuestApp({ eventId }) {
         fallback={
           <main className="guest-page attendee-page">
             <p className="muted">Starting camera…</p>
+            <CreditFooter />
           </main>
         }
       >
@@ -75,6 +77,7 @@ export default function GuestApp({ eventId }) {
       <main className="guest-page attendee-page">
         <h1>Event unavailable</h1>
         <p className="lede">{error}</p>
+        <CreditFooter />
       </main>
     );
   }
@@ -83,6 +86,7 @@ export default function GuestApp({ eventId }) {
     return (
       <main className="guest-page attendee-page">
         <p className="muted">Loading event…</p>
+        <CreditFooter />
       </main>
     );
   }
@@ -98,6 +102,7 @@ export default function GuestApp({ eventId }) {
       <button type="button" className="primary-button guest-start" disabled={!event.ready} onClick={openCamera}>
         Open camera
       </button>
+      <CreditFooter />
     </main>
   );
 }

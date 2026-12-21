@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import CreditFooter from "../CreditFooter.jsx";
 import useARSession from "./useARSession.js";
 
 const STATUS_LABELS = {
@@ -25,6 +26,7 @@ export default function ARViewer({ photos, mindUrl, videoUrl }) {
       <div className="ar-overlay">
         {STATUS_LABELS[status] ? <p className={`status status-${status}`}>{STATUS_LABELS[status]}</p> : null}
         {error ? <p className="ar-error">{error}</p> : null}
+        <CreditFooter overlay />
       </div>
     </section>
   );
