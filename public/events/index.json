@@ -1,0 +1,26 @@
+{
+  "events": [
+    {
+      "id": "dc9438fa-c1a5-44d5-930a-b691d3394e12",
+      "name": "Static deploy check",
+      "createdAt": "2026-12-21T12:12:54.740Z",
+      "photos": [
+        {
+          "id": "cd166f89-1697-4d42-b194-42ac914eaf71",
+          "name": "photo.jpg",
+          "width": 640,
+          "height": 480,
+          "url": "/events/dc9438fa-c1a5-44d5-930a-b691d3394e12/photos/d7144452-de7f-44a6-8834-6aa7ea1e03c3.jpg"
+        }
+      ],
+      "video": {
+        "name": "video.mp4",
+        "width": 640,
+        "height": 360,
+        "url": "/events/dc9438fa-c1a5-44d5-930a-b691d3394e12/video.mp4"
+      },
+      "ready": true,
+      "mindUrl": "/events/dc9438fa-c1a5-44d5-930a-b691d3394e12/targets.mind"
+    }
+  ]
+}

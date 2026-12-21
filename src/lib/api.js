@@ -1,17 +1,45 @@
+const LOCAL_ADMIN_MESSAGE = "Prepare events on the local app, then deploy.";
+
 async function parseJson(response) {
-  const data = await response.json().catch(() => ({}));
+  const data = await response.json().catch(() => null);
+  if (!data || typeof data !== "object") {
+    throw new Error(LOCAL_ADMIN_MESSAGE);
+  }
   if (!response.ok) {
     throw new Error(data.error || "Request failed.");
   }
   return data;
 }
 
-export function getHostInfo() {
-  return fetch("/api/host").then(parseJson);
+async function readStaticJson(url) {
+  const response = await fetch(url, { cache: "no-store" });
+  const data = await response.json().catch(() => null);
+  if (!response.ok || !data || typeof data !== "object") {
+    throw new Error("Event not found.");
+  }
+  return data;
 }
 
-export function listEvents() {
-  return fetch("/api/events").then(parseJson);
+export async function getHostInfo() {
+  try {
+    return await fetch("/api/host").then(parseJson);
+  } catch {
+    return { https: window.location.protocol === "https:", urls: [], local: false };
+  }
+}
+
+export async function listEvents() {
+  try {
+    const data = await fetch("/api/events").then(parseJson);
+    return { events: Array.isArray(data.events) ? data.events : [], local: true };
+  } catch {
+    try {
+      const data = await readStaticJson("/events/index.json");
+      return { events: Array.isArray(data.events) ? data.events : [], local: false };
+    } catch {
+      throw new Error("Could not load events.");
+    }
+  }
 }
 
 export function createEvent(name) {
@@ -22,14 +50,17 @@ export function createEvent(name) {
   }).then(parseJson);
 }
 
-export function getEvent(id) {
-  return fetch(`/api/events/${id}`).then(parseJson);
+export async function getEvent(id) {
+  try {
+    return await fetch(`/api/events/${id}`).then(parseJson);
+  } catch {
+    return getGuestEvent(id);
+  }
 }
 
 export async function getGuestEvent(id) {
-  const response = await fetch(`/events/${id}/event.json`, { cache: "no-store" });
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok || !data.id) {
+  const data = await readStaticJson(`/events/${id}/event.json`);
+  if (!data.id) {
     throw new Error("Event not found.");
   }
   return data;

@@ -21,6 +21,7 @@ export default function AdminApp({ eventId, onLogout }) {
 
 function EventList({ onLogout }) {
   const [events, setEvents] = useState([]);
+  const [localAdmin, setLocalAdmin] = useState(true);
   const [name, setName] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
@@ -28,7 +29,10 @@ function EventList({ onLogout }) {
 
   useEffect(() => {
     listEvents()
-      .then((data) => setEvents(data.events))
+      .then((data) => {
+        setEvents(Array.isArray(data.events) ? data.events : []);
+        setLocalAdmin(data.local !== false);
+      })
       .catch((loadError) => setError(loadError.message))
       .finally(() => setLoading(false));
   }, []);
@@ -59,22 +63,28 @@ function EventList({ onLogout }) {
           </button>
         </div>
       </header>
-      <p className="lede">Create an event, add its photos and one video, then share the QR code with guests.</p>
+      <p className="lede">
+        {localAdmin
+          ? "Create an event, add its photos and one video, then share the QR code with guests."
+          : "This deploy serves prepared events. Create and upload on the local app, then deploy again."}
+      </p>
 
-      <form className="create-form" onSubmit={onCreate}>
-        <label>
-          <span>Event name</span>
-          <input
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-            placeholder="Wedding reception"
-            maxLength={80}
-          />
-        </label>
-        <button type="submit" className="primary-button" disabled={!name.trim() || saving}>
-          {saving ? "Creating…" : "Create event"}
-        </button>
-      </form>
+      {localAdmin ? (
+        <form className="create-form" onSubmit={onCreate}>
+          <label>
+            <span>Event name</span>
+            <input
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              placeholder="Wedding reception"
+              maxLength={80}
+            />
+          </label>
+          <button type="submit" className="primary-button" disabled={!name.trim() || saving}>
+            {saving ? "Creating…" : "Create event"}
+          </button>
+        </form>
+      ) : null}
 
       {error ? <p className="form-error">{error}</p> : null}
       {loading ? <p className="muted">Loading events…</p> : null}
@@ -82,7 +92,11 @@ function EventList({ onLogout }) {
       {!loading && !events.length ? (
         <section className="empty-card">
           <strong>No events yet</strong>
-          <p>Create the first event to upload photos and generate a QR code.</p>
+          <p>
+            {localAdmin
+              ? "Create the first event to upload photos and generate a QR code."
+              : "Prepare an event on the local app, then deploy again."}
+          </p>
         </section>
       ) : null}
 
@@ -92,7 +106,7 @@ function EventList({ onLogout }) {
             <div>
               <strong>{item.name}</strong>
               <span>
-                {item.photos.length} photo{item.photos.length === 1 ? "" : "s"}
+                {(item.photos || []).length} photo{(item.photos || []).length === 1 ? "" : "s"}
                 {item.video ? " · video added" : " · no video"}
               </span>
             </div>
@@ -106,6 +120,7 @@ function EventList({ onLogout }) {
 
 function EventEditor({ eventId, onLogout }) {
   const [event, setEvent] = useState(null);
+  const [localAdmin, setLocalAdmin] = useState(true);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState("");
   const [compileProgress, setCompileProgress] = useState(null);
@@ -121,8 +136,9 @@ function EventEditor({ eventId, onLogout }) {
     Promise.all([getEvent(eventId), getHostInfo()])
       .then(([loaded, host]) => {
         if (cancelled) return;
-        setEvent(loaded);
+        setEvent({ ...loaded, photos: Array.isArray(loaded.photos) ? loaded.photos : [] });
         setLanUrls(host.urls || []);
+        setLocalAdmin(host.local !== false);
       })
       .catch((loadError) => {
         if (!cancelled) setError(loadError.message);
@@ -321,16 +337,18 @@ function EventEditor({ eventId, onLogout }) {
             <div className="empty-drop">JPG, PNG, or WebP</div>
           )}
 
-          <label className="file-button">
-            {event.photos.length ? "Add more photos" : "Add photos"}
-            <input
-              type="file"
-              accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
-              multiple
-              disabled={Boolean(busy)}
-              onChange={addPhotos}
-            />
-          </label>
+          {localAdmin ? (
+            <label className="file-button">
+              {event.photos.length ? "Add more photos" : "Add photos"}
+              <input
+                type="file"
+                accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+                multiple
+                disabled={Boolean(busy)}
+                onChange={addPhotos}
+              />
+            </label>
+          ) : null}
         </article>
 
         <article className="panel">
@@ -353,10 +371,12 @@ function EventEditor({ eventId, onLogout }) {
             <div className="empty-drop">MP4 or WebM</div>
           )}
 
-          <label className="file-button">
-            {event.video ? "Replace video" : "Add video"}
-            <input type="file" accept=".mp4,.webm,video/mp4,video/webm" disabled={Boolean(busy)} onChange={addVideo} />
-          </label>
+          {localAdmin ? (
+            <label className="file-button">
+              {event.video ? "Replace video" : "Add video"}
+              <input type="file" accept=".mp4,.webm,video/mp4,video/webm" disabled={Boolean(busy)} onChange={addVideo} />
+            </label>
+          ) : null}
         </article>
       </section>
 
@@ -369,12 +389,12 @@ function EventEditor({ eventId, onLogout }) {
       ) : null}
 
       <section className={`prepare-bar${event.ready ? " is-ready" : ""}`}>
-        <p>{prepareHint}</p>
-        {event.ready && compileProgress === null ? null : (
+        <p>{localAdmin ? prepareHint : event.ready ? "Guests can scan the QR code below." : "Prepare this event on the local app, then deploy."}</p>
+        {localAdmin && !(event.ready && compileProgress === null) ? (
           <button type="button" className="primary-button" disabled={!canPrepare} onClick={prepareEvent}>
             {compileProgress !== null ? "Preparing…" : "Prepare event"}
           </button>
-        )}
+        ) : null}
       </section>
 
       {event.ready ? (
@@ -406,9 +426,11 @@ function EventEditor({ eventId, onLogout }) {
         </section>
       ) : null}
 
-      <button type="button" className="danger-button" onClick={removeEvent}>
-        Delete event
-      </button>
+      {localAdmin ? (
+        <button type="button" className="danger-button" onClick={removeEvent}>
+          Delete event
+        </button>
+      ) : null}
     </main>
   );
 }

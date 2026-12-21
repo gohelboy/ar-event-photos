@@ -73,6 +73,11 @@ function publicEvent(event) {
 async function saveEvent(event) {
   await writeJson(metaFile(event.id), event);
   await writeJson(path.join(eventDir(event.id), "event.json"), publicEvent(event));
+  await writeIndex();
+}
+
+async function writeIndex() {
+  await writeJson(path.join(DATA_DIR, "index.json"), { events: await listEvents() });
 }
 
 export function listLanUrls(port, https) {
@@ -105,7 +110,9 @@ export async function listEvents() {
       // Skip incomplete folders.
     }
   }
-  return events.sort((left, right) => right.createdAt.localeCompare(left.createdAt));
+  const listed = events.sort((left, right) => right.createdAt.localeCompare(left.createdAt));
+  await writeJson(path.join(DATA_DIR, "index.json"), { events: listed });
+  return listed;
 }
 
 export async function createEvent(name) {
@@ -137,6 +144,7 @@ export async function getEvent(id) {
 export async function deleteEvent(id) {
   await readEvent(id);
   await rm(eventDir(id), { recursive: true, force: true });
+  await writeIndex();
 }
 
 export async function addPhoto(id, { name, width, height, bytes, extension }) {
