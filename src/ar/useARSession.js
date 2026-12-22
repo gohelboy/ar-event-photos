@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { MindARThree } from "mind-ar/dist/mindar-image-three.prod.js";
+import { releaseSessionVideo, takePreloadedVideo } from "../lib/preloadAr.js";
 
 export default function useARSession({ containerRef, photos, mindUrl, videoUrl }) {
-  const [status, setStatus] = useState("initialising");
+  const [status, setStatus] = useState("loading-media");
   const [error, setError] = useState("");
 
   const sessionRef = useRef(null);
@@ -37,15 +38,23 @@ export default function useARSession({ containerRef, photos, mindUrl, videoUrl }
 
     stopSession();
 
-    const session = { cancelled: false };
+    const session = { cancelled: false, videoUrl };
     sessionRef.current = session;
     trackingRef.current = false;
     foundOnceRef.current = false;
     setError("");
-    setStatus("initialising");
+    setStatus("loading-media");
 
     try {
-      const overlayVideo = createOverlayVideo(videoUrl);
+      let overlayVideo = takePreloadedVideo(videoUrl);
+      session.ownsVideo = !overlayVideo;
+      if (!overlayVideo) {
+        overlayVideo = createOverlayVideo(videoUrl);
+      } else {
+        overlayVideo.loop = true;
+        overlayVideo.muted = false;
+        overlayVideo.removeAttribute("muted");
+      }
       session.overlayVideo = overlayVideo;
       await waitForVideo(overlayVideo);
       if (session.cancelled) {
@@ -53,6 +62,7 @@ export default function useARSession({ containerRef, photos, mindUrl, videoUrl }
         return;
       }
 
+      setStatus("loading-tracking");
       const mindarThree = new MindARThree({
         container,
         imageTargetSrc: mindUrl,
@@ -116,6 +126,7 @@ export default function useARSession({ containerRef, photos, mindUrl, videoUrl }
         };
       });
 
+      setStatus("starting-camera");
       await startMindAR(mindarThree, session);
       if (session.cancelled) {
         cleanupSession(session);
@@ -265,9 +276,13 @@ function cleanupSession(session) {
 
   if (overlayVideo) {
     overlayVideo.pause();
-    overlayVideo.removeAttribute("src");
-    overlayVideo.load();
-    overlayVideo.remove();
+    if (session.ownsVideo) {
+      overlayVideo.removeAttribute("src");
+      overlayVideo.load();
+      overlayVideo.remove();
+    } else {
+      releaseSessionVideo(overlayVideo, session.videoUrl);
+    }
   }
 
   if (mindarThree) {

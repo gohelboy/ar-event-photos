@@ -3,7 +3,9 @@ import CreditFooter from "../CreditFooter.jsx";
 import useARSession from "./useARSession.js";
 
 const STATUS_LABELS = {
-  initialising: "Starting camera",
+  "loading-media": "Loading video",
+  "loading-tracking": "Loading tracking",
+  "starting-camera": "Starting camera",
   searching: "Point at a photo",
   detected: "Photo found",
   playing: "Playing video",

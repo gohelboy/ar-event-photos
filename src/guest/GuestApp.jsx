@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import CreditFooter from "../CreditFooter.jsx";
 import { getGuestEvent } from "../lib/api.js";
+import { preloadGuestAr } from "../lib/preloadAr.js";
 
 const ARViewer = lazy(() => import("../ar/ARViewer.jsx"));
 
@@ -29,6 +30,7 @@ export default function GuestApp({ eventId }) {
   const [event, setEvent] = useState(null);
   const [error, setError] = useState("");
   const [sessionActive, setSessionActive] = useState(false);
+  const [prepareState, setPrepareState] = useState("idle");
 
   useEffect(() => {
     let cancelled = false;
@@ -43,6 +45,27 @@ export default function GuestApp({ eventId }) {
       cancelled = true;
     };
   }, [eventId]);
+
+  useEffect(() => {
+    if (!event?.ready || sessionActive) {
+      if (!event?.ready) setPrepareState("idle");
+      return;
+    }
+
+    let cancelled = false;
+    setPrepareState("loading");
+    preloadGuestAr(event)
+      .then(() => {
+        if (!cancelled) setPrepareState("ready");
+      })
+      .catch(() => {
+        if (!cancelled) setPrepareState("ready");
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [event, sessionActive]);
 
   useEffect(() => {
     const onPopState = () => setSessionActive(false);
@@ -62,7 +85,7 @@ export default function GuestApp({ eventId }) {
       <Suspense
         fallback={
           <main className="guest-page attendee-page">
-            <p className="muted">Starting camera…</p>
+            <p className="muted">Opening camera…</p>
             <CreditFooter />
           </main>
         }
@@ -91,16 +114,28 @@ export default function GuestApp({ eventId }) {
     );
   }
 
+  const preparing = event.ready && prepareState === "loading";
+  const cameraReady = event.ready && prepareState === "ready";
+
   return (
     <main className="guest-page attendee-page">
       <h1>{event.name}</h1>
       <p className="lede">
         {event.ready
-          ? "Open the camera and point it at any photo from this event to play the video."
+          ? cameraReady
+            ? "Open the camera and point it at any photo from this event to play the video."
+            : preparing
+              ? "Preparing the camera and video in the background…"
+              : "Open the camera and point it at any photo from this event to play the video."
           : "This event is not ready yet. Please ask the host."}
       </p>
-      <button type="button" className="primary-button guest-start" disabled={!event.ready} onClick={openCamera}>
-        Open camera
+      <button
+        type="button"
+        className="primary-button guest-start"
+        disabled={!event.ready || preparing}
+        onClick={openCamera}
+      >
+        {preparing ? "Preparing…" : "Open camera"}
       </button>
       <CreditFooter />
     </main>
