@@ -18,7 +18,11 @@ function localEventsPlugin(https) {
 export default defineConfig(({ mode }) => {
   const https = mode === "https";
   return {
-    plugins: [react(), localEventsPlugin(https), https ? basicSsl() : null].filter(Boolean),
+    plugins: [
+      react(),
+      localEventsPlugin(https),
+      https ? basicSsl() : null,
+    ].filter(Boolean),
     server: {
       host: true,
     },

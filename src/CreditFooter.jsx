@@ -3,7 +3,9 @@ const SITE_URL = "https://dwarkesh.vercel.app";
 
 export default function CreditFooter({ overlay = false }) {
   return (
-    <footer className={`credit-footer${overlay ? " credit-footer-overlay" : ""}`}>
+    <footer
+      className={`credit-footer${overlay ? " credit-footer-overlay" : ""}`}
+    >
       <span>Made by </span>
       <a href={INSTAGRAM_URL} target="_blank" rel="noreferrer noopener">
         @gohelboy

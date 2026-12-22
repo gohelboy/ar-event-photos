@@ -4,7 +4,8 @@ function loadHtmlImage(url) {
   return new Promise((resolve, reject) => {
     const image = new Image();
     image.onload = () => resolve(image);
-    image.onerror = () => reject(new Error("The photograph could not be read."));
+    image.onerror = () =>
+      reject(new Error("The photograph could not be read."));
     image.src = url;
   });
 }

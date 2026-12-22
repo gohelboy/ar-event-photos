@@ -1,4 +1,13 @@
-import { addPhoto, createEvent, deleteEvent, getEvent, listEvents, listLanUrls, saveMind, saveVideo } from "./eventStore.js";
+import {
+  addPhoto,
+  createEvent,
+  deleteEvent,
+  getEvent,
+  listEvents,
+  listLanUrls,
+  saveMind,
+  saveVideo,
+} from "./eventStore.js";
 
 function sendJson(res, status, body) {
   res.statusCode = status;
@@ -27,7 +36,9 @@ function readBody(req, limit) {
 }
 
 function extensionOf(name, fallback) {
-  const parts = String(name || "").toLowerCase().split(".");
+  const parts = String(name || "")
+    .toLowerCase()
+    .split(".");
   return parts.length > 1 ? parts.pop() : fallback;
 }
 
@@ -55,7 +66,9 @@ export function createEventMiddleware({ https }) {
       }
 
       if (req.method === "POST" && url.pathname === "/api/events") {
-        const body = JSON.parse((await readBody(req, 10_000)).toString("utf8") || "{}");
+        const body = JSON.parse(
+          (await readBody(req, 10_000)).toString("utf8") || "{}",
+        );
         sendJson(res, 201, await createEvent(body.name));
         return;
       }
@@ -78,7 +91,9 @@ export function createEventMiddleware({ https }) {
           const name = url.searchParams.get("name") || "photo.jpg";
           const extension = extensionOf(name, "jpg");
           if (!["jpg", "jpeg", "png", "webp"].includes(extension)) {
-            sendJson(res, 400, { error: "Photograph must be a JPG, JPEG, PNG, or WebP file." });
+            sendJson(res, 400, {
+              error: "Photograph must be a JPG, JPEG, PNG, or WebP file.",
+            });
             return;
           }
           sendJson(
@@ -117,14 +132,20 @@ export function createEventMiddleware({ https }) {
         }
 
         if (req.method === "POST" && parts[3] === "mind") {
-          sendJson(res, 201, await saveMind(eventId, await readBody(req, 80 * 1024 * 1024)));
+          sendJson(
+            res,
+            201,
+            await saveMind(eventId, await readBody(req, 80 * 1024 * 1024)),
+          );
           return;
         }
       }
 
       sendJson(res, 404, { error: "Not found." });
     } catch (error) {
-      sendJson(res, error.status || 500, { error: error.message || "Server error." });
+      sendJson(res, error.status || 500, {
+        error: error.message || "Server error.",
+      });
     }
   };
 }

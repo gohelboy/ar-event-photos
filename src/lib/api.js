@@ -24,18 +24,28 @@ export async function getHostInfo() {
   try {
     return await fetch("/api/host").then(parseJson);
   } catch {
-    return { https: window.location.protocol === "https:", urls: [], local: false };
+    return {
+      https: window.location.protocol === "https:",
+      urls: [],
+      local: false,
+    };
   }
 }
 
 export async function listEvents() {
   try {
     const data = await fetch("/api/events").then(parseJson);
-    return { events: Array.isArray(data.events) ? data.events : [], local: true };
+    return {
+      events: Array.isArray(data.events) ? data.events : [],
+      local: true,
+    };
   } catch {
     try {
       const data = await readStaticJson("/events/index.json");
-      return { events: Array.isArray(data.events) ? data.events : [], local: false };
+      return {
+        events: Array.isArray(data.events) ? data.events : [],
+        local: false,
+      };
     } catch {
       throw new Error("Could not load events.");
     }
@@ -116,6 +126,7 @@ export function guestUrl(eventId, lanUrls = []) {
 
   const pageIsHttps = window.location.protocol === "https:";
   const preferred =
-    lanUrls.find((url) => (pageIsHttps ? url.startsWith("https://") : true)) || lanUrls[0];
+    lanUrls.find((url) => (pageIsHttps ? url.startsWith("https://") : true)) ||
+    lanUrls[0];
   return `${preferred || window.location.origin}${guestPath(eventId)}`;
 }

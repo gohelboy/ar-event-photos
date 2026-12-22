@@ -3,7 +3,12 @@ import * as THREE from "three";
 import { MindARThree } from "mind-ar/dist/mindar-image-three.prod.js";
 import { releaseSessionVideo, takePreloadedVideo } from "../lib/preloadAr.js";
 
-export default function useARSession({ containerRef, photos, mindUrl, videoUrl }) {
+export default function useARSession({
+  containerRef,
+  photos,
+  mindUrl,
+  videoUrl,
+}) {
   const [status, setStatus] = useState("loading-media");
   const [error, setError] = useState("");
 
@@ -69,11 +74,15 @@ export default function useARSession({ containerRef, photos, mindUrl, videoUrl }
         uiLoading: "no",
         uiScanning: "no",
         uiError: "no",
+        filterMinCF: 0.0001, // Lower = less jitter when holding still (default is 0.001)
+        filterBeta: 0.001, // Lower = smoother movement (default is 1000)
       });
       session.mindarThree = mindarThree;
       session.container = container;
 
-      const planes = photos.map((photo) => createVideoPlane(photo, overlayVideo));
+      const planes = photos.map((photo) =>
+        createVideoPlane(photo, overlayVideo),
+      );
       session.planes = planes;
       let activeTargets = 0;
 
@@ -139,7 +148,9 @@ export default function useARSession({ containerRef, photos, mindUrl, videoUrl }
       });
 
       setStatus((current) =>
-        current === "detected" || current === "playing" || current === "lost" ? current : "searching",
+        current === "detected" || current === "playing" || current === "lost"
+          ? current
+          : "searching",
       );
     } catch (startError) {
       if (session.cancelled) {
@@ -180,7 +191,8 @@ function createOverlayVideo(videoUrl) {
 }
 
 function waitForVideo(video) {
-  if (video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) return Promise.resolve();
+  if (video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA)
+    return Promise.resolve();
 
   return new Promise((resolve, reject) => {
     const cleanup = () => {
@@ -215,8 +227,16 @@ function createVideoPlane(photo, overlayVideo) {
     fitVideoToPhoto(texture, overlayVideo, photo.width / photo.height);
   });
 
-  const material = new THREE.MeshBasicMaterial({ map: texture, toneMapped: false });
-  return { geometry, material, texture, mesh: new THREE.Mesh(geometry, material) };
+  const material = new THREE.MeshBasicMaterial({
+    map: texture,
+    toneMapped: false,
+  });
+  return {
+    geometry,
+    material,
+    texture,
+    mesh: new THREE.Mesh(geometry, material),
+  };
 }
 
 function fitVideoToPhoto(texture, video, photoAspect) {
@@ -254,7 +274,11 @@ async function startMindAR(mindarThree, session) {
   let timeoutId;
   const timeout = new Promise((_, reject) => {
     timeoutId = window.setTimeout(() => {
-      reject(new Error("Tracking initialisation timed out. Check the tracking file and camera access."));
+      reject(
+        new Error(
+          "Tracking initialisation timed out. Check the tracking file and camera access.",
+        ),
+      );
     }, 25000);
   });
 
@@ -287,7 +311,9 @@ function cleanupSession(session) {
 
   if (mindarThree) {
     mindarThree.resize = () => {};
-    mindarThree.video?.srcObject?.getTracks?.().forEach((track) => track.stop());
+    mindarThree.video?.srcObject
+      ?.getTracks?.()
+      .forEach((track) => track.stop());
 
     try {
       if (mindarThree.video?.srcObject) {
@@ -317,7 +343,8 @@ function cleanupSession(session) {
 }
 
 function getCameraSupportError() {
-  if (!window.isSecureContext) return "Camera access needs HTTPS, or localhost.";
+  if (!window.isSecureContext)
+    return "Camera access needs HTTPS, or localhost.";
   if (!navigator.mediaDevices?.getUserMedia) {
     return "This browser does not support camera access required for AR.";
   }
@@ -335,6 +362,7 @@ function describeCameraError(error) {
   if (name === "NotReadableError" || name === "TrackStartError") {
     return "The camera is unavailable. Close other apps using it and try again.";
   }
-  if (name === "OverconstrainedError") return "The rear camera could not be opened.";
+  if (name === "OverconstrainedError")
+    return "The rear camera could not be opened.";
   return error?.message || "The camera could not be started.";
 }

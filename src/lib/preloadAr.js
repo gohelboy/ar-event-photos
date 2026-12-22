@@ -2,7 +2,8 @@ let preloadedVideo = null;
 let preloadedVideoUrl = "";
 
 function waitForVideo(video) {
-  if (video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) return Promise.resolve();
+  if (video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA)
+    return Promise.resolve();
 
   return new Promise((resolve, reject) => {
     const cleanup = () => {
@@ -57,7 +58,11 @@ export function preloadGuestAr(event) {
     return Promise.resolve();
   }
 
-  return Promise.all([import("../ar/ARViewer.jsx"), warmVideo(event.video.url), warmMind(event.mindUrl)]);
+  return Promise.all([
+    import("../ar/ARViewer.jsx"),
+    warmVideo(event.video.url),
+    warmMind(event.mindUrl),
+  ]);
 }
 
 export function takePreloadedVideo(url) {

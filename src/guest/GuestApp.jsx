@@ -90,7 +90,11 @@ export default function GuestApp({ eventId }) {
           </main>
         }
       >
-        <ARViewer photos={event.photos} mindUrl={event.mindUrl} videoUrl={event.video.url} />
+        <ARViewer
+          photos={event.photos}
+          mindUrl={event.mindUrl}
+          videoUrl={event.video.url}
+        />
       </Suspense>
     );
   }

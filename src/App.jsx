@@ -41,5 +41,9 @@ export default function App() {
     );
   }
 
-  return <Suspense fallback={<PageFallback guest={route.name === "guest"} />}>{page}</Suspense>;
+  return (
+    <Suspense fallback={<PageFallback guest={route.name === "guest"} />}>
+      {page}
+    </Suspense>
+  );
 }

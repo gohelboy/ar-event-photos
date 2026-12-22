@@ -13,11 +13,20 @@ import {
   uploadVideo,
 } from "../lib/api.js";
 import { compilePhotos } from "../lib/compile.js";
-import { loadImageSize, loadVideoSize, validatePhotoFile, validateVideoFile } from "../lib/files.js";
+import {
+  loadImageSize,
+  loadVideoSize,
+  validatePhotoFile,
+  validateVideoFile,
+} from "../lib/files.js";
 import { go } from "../lib/route.js";
 
 export default function AdminApp({ eventId, onLogout }) {
-  return eventId ? <EventEditor eventId={eventId} onLogout={onLogout} /> : <EventList onLogout={onLogout} />;
+  return eventId ? (
+    <EventEditor eventId={eventId} onLogout={onLogout} />
+  ) : (
+    <EventList onLogout={onLogout} />
+  );
 }
 
 function EventList({ onLogout }) {
@@ -81,7 +90,11 @@ function EventList({ onLogout }) {
               maxLength={80}
             />
           </label>
-          <button type="submit" className="primary-button" disabled={!name.trim() || saving}>
+          <button
+            type="submit"
+            className="primary-button"
+            disabled={!name.trim() || saving}
+          >
             {saving ? "Creating…" : "Create event"}
           </button>
         </form>
@@ -103,15 +116,23 @@ function EventList({ onLogout }) {
 
       <section className="event-list">
         {events.map((item) => (
-          <button key={item.id} type="button" className="event-card" onClick={() => go(`/admin/${item.id}`)}>
+          <button
+            key={item.id}
+            type="button"
+            className="event-card"
+            onClick={() => go(`/admin/${item.id}`)}
+          >
             <div>
               <strong>{item.name}</strong>
               <span>
-                {(item.photos || []).length} photo{(item.photos || []).length === 1 ? "" : "s"}
+                {(item.photos || []).length} photo
+                {(item.photos || []).length === 1 ? "" : "s"}
                 {item.video ? " · video added" : " · no video"}
               </span>
             </div>
-            <span className={`status-pill ${item.ready ? "is-ready" : ""}`}>{item.ready ? "Ready" : "Setup"}</span>
+            <span className={`status-pill ${item.ready ? "is-ready" : ""}`}>
+              {item.ready ? "Ready" : "Setup"}
+            </span>
           </button>
         ))}
       </section>
@@ -131,14 +152,20 @@ function EventEditor({ eventId, onLogout }) {
   const [copied, setCopied] = useState(false);
   const shareFieldRef = useRef(null);
 
-  const shareUrl = useMemo(() => (event ? guestUrl(event.id, lanUrls) : ""), [event, lanUrls]);
+  const shareUrl = useMemo(
+    () => (event ? guestUrl(event.id, lanUrls) : ""),
+    [event, lanUrls],
+  );
 
   useEffect(() => {
     let cancelled = false;
     Promise.all([getEvent(eventId), getHostInfo()])
       .then(([loaded, host]) => {
         if (cancelled) return;
-        setEvent({ ...loaded, photos: Array.isArray(loaded.photos) ? loaded.photos : [] });
+        setEvent({
+          ...loaded,
+          photos: Array.isArray(loaded.photos) ? loaded.photos : [],
+        });
         setLanUrls(host.urls || []);
         setLocalAdmin(host.local !== false);
       })
@@ -159,7 +186,11 @@ function EventEditor({ eventId, onLogout }) {
     let cancelled = false;
     import("qrcode")
       .then(({ default: QRCode }) =>
-        QRCode.toDataURL(shareUrl, { margin: 1, width: 320, color: { dark: "#1a1512", light: "#f6f0e8" } }),
+        QRCode.toDataURL(shareUrl, {
+          margin: 1,
+          width: 320,
+          color: { dark: "#1a1512", light: "#f6f0e8" },
+        }),
       )
       .then((image) => {
         if (!cancelled) setQrImage(image);
@@ -221,7 +252,13 @@ function EventEditor({ eventId, onLogout }) {
   };
 
   const prepareEvent = async () => {
-    if (!event?.photos.length || !event.video || event.ready || compileProgress !== null) return;
+    if (
+      !event?.photos.length ||
+      !event.video ||
+      event.ready ||
+      compileProgress !== null
+    )
+      return;
     try {
       setCompileProgress(0);
       const mindBlob = await compilePhotos(
@@ -231,7 +268,9 @@ function EventEditor({ eventId, onLogout }) {
       setEvent(await uploadMind(eventId, mindBlob));
       setError("");
     } catch (compileError) {
-      setError(compileError.message || "Could not compile the event photographs.");
+      setError(
+        compileError.message || "Could not compile the event photographs.",
+      );
     } finally {
       setCompileProgress(null);
     }
@@ -281,7 +320,13 @@ function EventEditor({ eventId, onLogout }) {
     );
   }
 
-  const canPrepare = Boolean(event.photos.length && event.video && !event.ready && compileProgress === null && !busy);
+  const canPrepare = Boolean(
+    event.photos.length &&
+    event.video &&
+    !event.ready &&
+    compileProgress === null &&
+    !busy,
+  );
   const prepareHint = !event.photos.length
     ? "Add at least one photo to continue."
     : !event.video
@@ -329,10 +374,17 @@ function EventEditor({ eventId, onLogout }) {
           </div>
 
           {event.photos.length ? (
-            <div className={`photo-grid compact-grid${event.photos.length === 1 ? " single-photo" : ""}`}>
+            <div
+              className={`photo-grid compact-grid${event.photos.length === 1 ? " single-photo" : ""}`}
+            >
               {event.photos.map((photo) => (
                 <article key={photo.id} className="photo-card">
-                  <img src={photo.url} alt={photo.name} loading="lazy" decoding="async" />
+                  <img
+                    src={photo.url}
+                    alt={photo.name}
+                    loading="lazy"
+                    decoding="async"
+                  />
                   <strong>{photo.name}</strong>
                 </article>
               ))}
@@ -365,7 +417,13 @@ function EventEditor({ eventId, onLogout }) {
 
           {event.video ? (
             <div className="video-preview">
-              <video src={event.video.url} muted playsInline preload="metadata" controls />
+              <video
+                src={event.video.url}
+                muted
+                playsInline
+                preload="metadata"
+                controls
+              />
               <strong>{event.video.name}</strong>
               <small>
                 {event.video.width} × {event.video.height}
@@ -378,7 +436,12 @@ function EventEditor({ eventId, onLogout }) {
           {localAdmin ? (
             <label className="file-button">
               {event.video ? "Replace video" : "Add video"}
-              <input type="file" accept=".mp4,.webm,video/mp4,video/webm" disabled={Boolean(busy)} onChange={addVideo} />
+              <input
+                type="file"
+                accept=".mp4,.webm,video/mp4,video/webm"
+                disabled={Boolean(busy)}
+                onChange={addVideo}
+              />
             </label>
           ) : null}
         </article>
@@ -393,9 +456,20 @@ function EventEditor({ eventId, onLogout }) {
       ) : null}
 
       <section className={`prepare-bar${event.ready ? " is-ready" : ""}`}>
-        <p>{localAdmin ? prepareHint : event.ready ? "Guests can scan the QR code below." : "Prepare this event on the local app, then deploy."}</p>
+        <p>
+          {localAdmin
+            ? prepareHint
+            : event.ready
+              ? "Guests can scan the QR code below."
+              : "Prepare this event on the local app, then deploy."}
+        </p>
         {localAdmin && !(event.ready && compileProgress === null) ? (
-          <button type="button" className="primary-button" disabled={!canPrepare} onClick={prepareEvent}>
+          <button
+            type="button"
+            className="primary-button"
+            disabled={!canPrepare}
+            onClick={prepareEvent}
+          >
             {compileProgress !== null ? "Preparing…" : "Prepare event"}
           </button>
         ) : null}
@@ -405,7 +479,10 @@ function EventEditor({ eventId, onLogout }) {
         <section className="qr-card share-card">
           <div>
             <h2>Guest QR code</h2>
-            <p>Attendees scan this, open the camera, and point it at any event photo.</p>
+            <p>
+              Attendees scan this, open the camera, and point it at any event
+              photo.
+            </p>
             <textarea
               ref={shareFieldRef}
               className="share-url"
@@ -418,15 +495,26 @@ function EventEditor({ eventId, onLogout }) {
               <a className="ghost-button" href={guestPath(event.id)}>
                 Open guest page
               </a>
-              <button type="button" className="ghost-button" onClick={copyShareUrl}>
+              <button
+                type="button"
+                className="ghost-button"
+                onClick={copyShareUrl}
+              >
                 {copied ? "Copied" : "Copy link"}
               </button>
             </div>
             {!window.isSecureContext || shareUrl.startsWith("http://") ? (
-              <p className="form-error">Phone camera needs the HTTPS URL. Start the app with npm run dev:https.</p>
+              <p className="form-error">
+                Phone camera needs the HTTPS URL. Start the app with npm run
+                dev:https.
+              </p>
             ) : null}
           </div>
-          {qrImage ? <img src={qrImage} alt={`QR code for ${event.name}`} /> : <p className="muted">Generating QR code…</p>}
+          {qrImage ? (
+            <img src={qrImage} alt={`QR code for ${event.name}`} />
+          ) : (
+            <p className="muted">Generating QR code…</p>
+          )}
         </section>
       ) : null}
 

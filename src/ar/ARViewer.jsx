@@ -26,7 +26,9 @@ export default function ARViewer({ photos, mindUrl, videoUrl }) {
     <section className="ar-screen">
       <div ref={containerRef} className="ar-container" />
       <div className="ar-overlay">
-        {STATUS_LABELS[status] ? <p className={`status status-${status}`}>{STATUS_LABELS[status]}</p> : null}
+        {STATUS_LABELS[status] ? (
+          <p className={`status status-${status}`}>{STATUS_LABELS[status]}</p>
+        ) : null}
         {error ? <p className="ar-error">{error}</p> : null}
         <CreditFooter overlay />
       </div>

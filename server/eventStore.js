@@ -1,4 +1,11 @@
-import { mkdir, readFile, readdir, rename, rm, writeFile } from "node:fs/promises";
+import {
+  mkdir,
+  readFile,
+  readdir,
+  rename,
+  rm,
+  writeFile,
+} from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
@@ -72,12 +79,17 @@ function publicEvent(event) {
 
 async function saveEvent(event) {
   await writeJson(metaFile(event.id), event);
-  await writeJson(path.join(eventDir(event.id), "event.json"), publicEvent(event));
+  await writeJson(
+    path.join(eventDir(event.id), "event.json"),
+    publicEvent(event),
+  );
   await writeIndex();
 }
 
 async function writeIndex() {
-  await writeJson(path.join(DATA_DIR, "index.json"), { events: await listEvents() });
+  await writeJson(path.join(DATA_DIR, "index.json"), {
+    events: await listEvents(),
+  });
 }
 
 export function listLanUrls(port, https) {
@@ -110,7 +122,9 @@ export async function listEvents() {
       // Skip incomplete folders.
     }
   }
-  const listed = events.sort((left, right) => right.createdAt.localeCompare(left.createdAt));
+  const listed = events.sort((left, right) =>
+    right.createdAt.localeCompare(left.createdAt),
+  );
   await writeJson(path.join(DATA_DIR, "index.json"), { events: listed });
   return listed;
 }

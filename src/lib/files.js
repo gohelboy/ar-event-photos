@@ -16,7 +16,8 @@ export function validatePhotoFile(file) {
 
 export function validateVideoFile(file) {
   if (!file) return "Choose the event video.";
-  if (!VIDEO_EXTENSIONS.has(extensionOf(file.name))) return "Video must be an MP4 or WebM file.";
+  if (!VIDEO_EXTENSIONS.has(extensionOf(file.name)))
+    return "Video must be an MP4 or WebM file.";
   return "";
 }
 
