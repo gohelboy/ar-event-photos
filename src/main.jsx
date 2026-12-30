@@ -25,6 +25,7 @@ createRoot(document.getElementById("root")).render(
           richColors
           closeButton
           toastOptions={{ className: "font-sans" }}
+          offset="calc(12px + env(safe-area-inset-top))"
         />
       </BrowserRouter>
     </QueryClientProvider>

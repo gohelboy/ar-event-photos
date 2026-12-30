@@ -5,13 +5,13 @@
   --font-display: "Fraunces", ui-serif, Georgia, serif;
   --color-ink: #1b1612;
   --color-ink-soft: #3a322c;
-  --color-paper: #f4eee6;
-  --color-paper-2: #ebe3d6;
-  --color-card: #fffaf4;
+  --color-paper: #f6f1ea;
+  --color-paper-2: #ece4d8;
+  --color-card: #fffdf9;
   --color-copper: #c45c26;
   --color-copper-dark: #9a4318;
-  --color-muted: #6f655c;
-  --color-line: rgb(27 22 18 / 0.12);
+  --color-muted: #6b625a;
+  --color-line: rgb(27 22 18 / 0.1);
   --color-danger: #b42318;
   --color-ready: #2f6b4f;
   --color-guest: #100e0c;
@@ -30,6 +30,7 @@ body,
 
 html {
   overflow-x: clip;
+  scroll-behavior: smooth;
 }
 
 body {
@@ -37,6 +38,7 @@ body {
   background: var(--color-paper);
   color: var(--color-ink);
   font-family: var(--font-sans);
+  color-scheme: light;
   -webkit-tap-highlight-color: rgb(196 92 38 / 0.18);
 }
 
@@ -70,17 +72,32 @@ select {
   text-wrap: balance;
 }
 
-.safe-top {
-  padding-top: env(safe-area-inset-top);
+.skip-link {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  z-index: 80;
+  transform: translateY(-160%);
+  border-radius: 999px;
+  background: var(--color-ink);
+  color: var(--color-paper);
+  padding: 10px 14px;
+  text-decoration: none;
 }
 
-.safe-bottom {
-  padding-bottom: env(safe-area-inset-bottom);
+.skip-link:focus {
+  transform: none;
 }
 
 .page-gutter {
-  width: min(1120px, calc(100% - 32px));
+  width: min(1080px, calc(100% - 32px));
   margin-inline: auto;
+}
+
+.surface {
+  border: 1px solid var(--color-line);
+  border-radius: 24px;
+  background: var(--color-card);
 }
 
 .sticky-action {
@@ -97,8 +114,8 @@ select {
   bottom: 0;
   z-index: 15;
   margin-top: auto;
-  padding: 16px 0 calc(12px + env(safe-area-inset-bottom));
-  background: linear-gradient(180deg, transparent, var(--color-guest) 32%);
+  padding: 20px 0 calc(12px + env(safe-area-inset-bottom));
+  background: linear-gradient(180deg, transparent, var(--color-guest) 28%);
 }
 
 .ar-screen,

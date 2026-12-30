@@ -6,7 +6,7 @@ export default function PageState({ title, body, guest = false, children }) {
       className={
         guest
           ? "mx-auto flex min-h-dvh w-[min(440px,calc(100%-32px))] flex-col justify-center bg-guest px-1 py-[calc(24px+env(safe-area-inset-top))] pb-[calc(24px+env(safe-area-inset-bottom))] text-center text-paper"
-          : "page-gutter flex min-h-dvh flex-col py-[calc(24px+env(safe-area-inset-top))]"
+          : "page-gutter flex min-h-dvh flex-col justify-center py-[calc(24px+env(safe-area-inset-top))]"
       }
     >
       {title ? (

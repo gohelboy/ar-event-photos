@@ -51,11 +51,15 @@ function ArScreen({ containerRef, status, error }) {
           Close
         </button>
         {STATUS_LABELS[status] ? (
-          <p className={`ar-status status-${status}`}>
+          <p className={`ar-status status-${status}`} aria-live="polite">
             {STATUS_LABELS[status]}
           </p>
         ) : null}
-        {error ? <p className="ar-error">{error}</p> : null}
+        {error ? (
+          <p className="ar-error" aria-live="polite">
+            {error}
+          </p>
+        ) : null}
         <CreditFooter overlay />
       </div>
     </section>

@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import Button from "./Button.jsx";
 
 export default function ConfirmDialog({
@@ -11,8 +11,11 @@ export default function ConfirmDialog({
   onConfirm,
   onCancel,
 }) {
+  const cancelRef = useRef(null);
+
   useEffect(() => {
     if (!open) return undefined;
+    cancelRef.current?.focus();
     const onKey = (event) => {
       if (event.key === "Escape") onCancel();
     };
@@ -28,7 +31,7 @@ export default function ConfirmDialog({
         role="dialog"
         aria-modal="true"
         aria-labelledby="confirm-title"
-        className="w-full max-w-md overscroll-contain rounded-t-3xl bg-card p-5 pb-[calc(20px+env(safe-area-inset-bottom))] shadow-xl sm:rounded-3xl sm:p-6"
+        className="w-full max-w-md overscroll-contain rounded-t-3xl bg-card p-5 pb-[calc(20px+env(safe-area-inset-bottom))] sm:rounded-3xl sm:p-6"
       >
         <h2 id="confirm-title" className="font-display text-2xl">
           {title}
@@ -36,6 +39,7 @@ export default function ConfirmDialog({
         <p className="mt-3 text-muted">{body}</p>
         <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
           <Button
+            ref={cancelRef}
             variant="secondary"
             className="w-full sm:w-auto"
             onClick={onCancel}
@@ -44,7 +48,7 @@ export default function ConfirmDialog({
             {cancelLabel}
           </Button>
           <Button
-            variant="primary"
+            variant="dangerSolid"
             className="w-full sm:w-auto"
             onClick={onConfirm}
             disabled={busy}

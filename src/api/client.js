@@ -16,6 +16,7 @@ export function apiErrorMessage(error, fallback = "Request failed.") {
       return data.error;
     }
     if (!error.response) return "Could not reach the server.";
+    return fallback;
   }
   if (error instanceof Error && error.message) return error.message;
   return fallback;

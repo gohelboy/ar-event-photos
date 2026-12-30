@@ -33,6 +33,15 @@ export async function createEvent(name) {
   }
 }
 
+export async function renameEvent(id, name) {
+  try {
+    const { data } = await api.patch(`/api/events/${id}`, { name });
+    return data;
+  } catch (error) {
+    wrap(error, "Could not rename the event.");
+  }
+}
+
 export async function getEvent(id) {
   try {
     const { data } = await api.get(`/api/events/${id}`);
@@ -50,7 +59,7 @@ export async function getGuestEvent(id) {
     }
     return data;
   } catch (error) {
-    wrap(error, "Event not found.");
+    wrap(error, "This event is unavailable.");
   }
 }
 
@@ -60,6 +69,15 @@ export async function deleteEvent(id) {
     return data;
   } catch (error) {
     wrap(error, "Could not delete the event.");
+  }
+}
+
+export async function deletePhoto(eventId, photoId) {
+  try {
+    const { data } = await api.delete(`/api/events/${eventId}/photos/${photoId}`);
+    return data;
+  } catch (error) {
+    wrap(error, "Could not delete the photograph.");
   }
 }
 

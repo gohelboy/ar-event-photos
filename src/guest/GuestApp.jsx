@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { Camera, ScanLine } from "lucide-react";
+import { Camera } from "lucide-react";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { getGuestEvent } from "../api/events.js";
 import { queryKeys } from "../api/queries.js";
@@ -8,6 +8,7 @@ import BrandMark from "../components/BrandMark.jsx";
 import Button from "../components/Button.jsx";
 import CreditFooter from "../components/CreditFooter.jsx";
 import PageState from "../components/PageState.jsx";
+import { setPageMeta } from "../lib/seo.js";
 
 const ARViewer = lazy(() => import("../ar/ARViewer.jsx"));
 
@@ -40,6 +41,23 @@ export default function GuestApp({ eventId }) {
     queryFn: () => getGuestEvent(eventId),
   });
   const event = eventQuery.data;
+
+  useEffect(() => {
+    setPageMeta({
+      title: eventQuery.error
+        ? "Event unavailable · AR Photo Magnet"
+        : event?.name
+          ? `${event.name} · AR Photo Magnet`
+          : "Guest event · AR Photo Magnet",
+      description: eventQuery.error
+        ? "This guest event is unavailable."
+        : event?.name
+          ? `Point your camera at any photo from ${event.name} to play the event video.`
+          : "Open the camera and point it at an event photo to play the video.",
+      robots: eventQuery.error ? "noindex,nofollow" : "index,follow",
+      path: `/e/${eventId}`,
+    });
+  }, [event?.name, eventId, eventQuery.error]);
 
   useEffect(() => {
     if (!event?.ready || sessionEngine) {
@@ -119,61 +137,43 @@ export default function GuestApp({ eventId }) {
   }
 
   const preparing = event.ready && prepareState === "loading";
-  const cameraReady = event.ready && prepareState === "ready";
   const photos = Array.isArray(event.photos) ? event.photos : [];
 
   return (
     <main className="min-h-dvh bg-guest text-paper">
-      <div className="mx-auto flex min-h-dvh w-[min(460px,calc(100%-32px))] flex-col pt-[calc(16px+env(safe-area-inset-top))]">
-        <BrandMark light />
-        <div className="mt-6">
-          <h1 className="font-display wrap-break text-4xl leading-none sm:text-5xl">
-            {event.name}
-          </h1>
-          <p className="mt-3 text-paper/75">
-            {event.ready
-              ? cameraReady
-                ? "Point your camera at any photo from this event. The video plays inside the photograph."
-                : preparing
-                  ? "Preparing the camera and video…"
-                  : "Open the camera and point it at any photo from this event."
-              : "This event is not ready yet. Please ask the host."}
-          </p>
+      <div className="mx-auto flex min-h-dvh w-[min(420px,calc(100%-32px))] flex-col pt-[calc(16px+env(safe-area-inset-top))]">
+        <div className="flex items-center gap-2.5 text-sm text-paper/70">
+          <BrandMark compact light />
+          <span>AR Photo Magnet</span>
         </div>
 
+        <h1 className="font-display mt-8 wrap-break-word text-4xl leading-none">
+          {event.name}
+        </h1>
+        <p className="mt-3 text-paper/70">
+          {event.ready
+            ? "Point the camera at a printed photo."
+            : "This event is not ready yet."}
+        </p>
+
         {photos.length ? (
-          <div className="mt-6 flex gap-3 overflow-x-auto pb-2 [-ms-overflow-style:none] scrollbar-none">
-            {photos.map((photo) => (
+          <div className="mt-6 flex gap-2.5 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none]">
+            {photos.map((photo, index) => (
               <img
                 key={photo.id}
                 src={photo.url}
                 alt={photo.name}
                 width={photo.width || 160}
                 height={photo.height || 200}
-                className="h-28 w-24 shrink-0 rounded-2xl object-cover"
+                loading={index === 0 ? "eager" : "lazy"}
+                decoding="async"
+                className="h-28 w-20 shrink-0 rounded-2xl object-cover"
               />
             ))}
           </div>
         ) : null}
 
-        <ol className="mt-6 grid gap-2 text-sm text-paper/75">
-          <li className="rounded-2xl bg-white/6 px-4 py-3">
-            1. Open the camera
-          </li>
-          <li className="rounded-2xl bg-white/6 px-4 py-3">
-            2. Point it at a printed event photo
-          </li>
-          <li className="rounded-2xl bg-white/6 px-4 py-3">
-            3. Watch the video play inside the photo
-          </li>
-        </ol>
-
-        <p className="mt-5 text-sm text-paper/55">
-          Hold the phone steady, fill the frame with the photo, and keep the
-          lights on.
-        </p>
-
-        <div className="guest-sticky-action grid gap-3">
+        <div className="guest-sticky-action grid gap-2">
           <Button
             variant="light"
             className="min-h-14 w-full text-base"
@@ -184,17 +184,16 @@ export default function GuestApp({ eventId }) {
             {preparing ? "Preparing…" : "Open camera"}
           </Button>
           {event.eighthWallReady ? (
-            <Button
-              variant="secondary"
-              className="w-full border-white/15 bg-white/5 text-paper hover:bg-white/10"
+            <button
+              type="button"
+              className="min-h-12 w-full text-sm font-medium text-paper/65 disabled:opacity-40"
               disabled={!event.ready || preparing}
               onClick={() => openCamera("eighthwall")}
             >
-              <ScanLine size={18} aria-hidden="true" />
-              Try 8th Wall camera
-            </Button>
+              Try 8th Wall
+            </button>
           ) : null}
-          <CreditFooter className="pt-2 text-paper/55" />
+          <CreditFooter className="pt-1 text-paper/45" />
         </div>
       </div>
     </main>

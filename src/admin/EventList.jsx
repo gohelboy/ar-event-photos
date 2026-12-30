@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate, useOutletContext } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CalendarDays, ImagePlus, Plus, Video } from "lucide-react";
+import { CalendarDays, ChevronRight, ImagePlus, Plus, Video } from "lucide-react";
 import { toast } from "sonner";
 import AdminShell from "../components/AdminShell.jsx";
 import Button from "../components/Button.jsx";
@@ -9,19 +9,20 @@ import StatusBadge from "../components/StatusBadge.jsx";
 import { createEvent, listEvents } from "../api/events.js";
 import { queryKeys } from "../api/queries.js";
 import { formatEventDate, photoCountLabel } from "../lib/format.js";
+import { setPageMeta } from "../lib/seo.js";
 
 function EventThumbnails({ photos }) {
   const preview = photos.slice(0, 3);
   if (!preview.length) {
     return (
-      <div className="grid h-32 place-items-center rounded-2xl bg-paper-2 text-muted sm:h-36">
+      <div className="grid h-24 place-items-center rounded-2xl bg-paper-2 text-muted sm:h-36">
         <ImagePlus size={28} aria-hidden="true" />
       </div>
     );
   }
 
   return (
-    <div className="grid h-32 grid-cols-3 gap-2 sm:h-36">
+    <div className="grid h-24 grid-cols-3 gap-2 sm:h-36">
       {preview.map((photo, index) => (
         <img
           key={photo.id}
@@ -29,7 +30,9 @@ function EventThumbnails({ photos }) {
           alt=""
           width={photo.width || 320}
           height={photo.height || 240}
-          className={`h-32 w-full rounded-2xl object-cover sm:h-36 ${preview.length === 1 ? "col-span-3" : ""} ${preview.length === 2 && index === 0 ? "col-span-2" : ""}`}
+          loading="lazy"
+          decoding="async"
+          className={`h-24 w-full rounded-2xl object-cover sm:h-36 ${preview.length === 1 ? "col-span-3" : ""} ${preview.length === 2 && index === 0 ? "col-span-2" : ""}`}
         />
       ))}
     </div>
@@ -55,6 +58,16 @@ export default function EventList() {
     onError: (error) => toast.error(error.message),
   });
 
+  useEffect(() => {
+    setPageMeta({
+      title: "Events · AR Photo Magnet",
+      description:
+        "Create an event, add photos and one video, then share a guest QR code.",
+      robots: "noindex,nofollow",
+      path: "/",
+    });
+  }, []);
+
   const events = eventsQuery.data?.events || [];
 
   const onCreate = (event) => {
@@ -64,7 +77,7 @@ export default function EventList() {
   };
 
   return (
-    <AdminShell onLogout={onLogout}>
+    <AdminShell onLogout={onLogout} title="Events">
       <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
         <div className="min-w-0">
           <p className="text-sm font-semibold uppercase tracking-[0.18em] text-copper">
@@ -72,12 +85,12 @@ export default function EventList() {
           </p>
           <h1 className="font-display mt-2 text-4xl sm:text-5xl">Events</h1>
           <p className="mt-3 max-w-xl text-muted">
-            Create an event, add its photos and one video, then share the QR
-            code with guests.
+            Create an event, add photos and one video, then share the QR code
+            with guests.
           </p>
         </div>
         <form
-          className="flex w-full flex-col gap-3 rounded-3xl border border-line bg-card p-4 sm:flex-row sm:items-end lg:max-w-xl"
+          className="surface flex w-full flex-col gap-3 p-4 sm:flex-row sm:items-end lg:max-w-xl"
           onSubmit={onCreate}
         >
           <label className="grid flex-1 gap-2 text-sm font-medium">
@@ -108,18 +121,20 @@ export default function EventList() {
           {[0, 1].map((item) => (
             <div
               key={item}
-              className="h-56 animate-pulse rounded-3xl bg-paper-2"
+              className="h-48 animate-pulse rounded-3xl bg-paper-2"
             />
           ))}
         </div>
       ) : null}
 
       {eventsQuery.error ? (
-        <p className="mt-6 text-danger">{eventsQuery.error.message}</p>
+        <p className="mt-6 text-danger" aria-live="polite">
+          {eventsQuery.error.message}
+        </p>
       ) : null}
 
       {!eventsQuery.isLoading && !events.length ? (
-        <section className="mt-6 rounded-3xl border border-dashed border-line bg-card px-5 py-12 text-center">
+        <section className="surface mt-6 border-dashed px-5 py-12 text-center">
           <ImagePlus
             className="mx-auto text-copper"
             size={36}
@@ -133,12 +148,12 @@ export default function EventList() {
         </section>
       ) : null}
 
-      <section className="mt-6 grid gap-4 md:grid-cols-2">
+      <section className="mt-6 grid gap-3 md:grid-cols-2 md:gap-4">
         {events.map((item) => (
           <Link
             key={item.id}
             to={`/admin/${item.id}`}
-            className="rounded-3xl border border-line bg-card p-4 text-ink no-underline shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
+            className="surface p-4 text-ink no-underline transition-[background-color] duration-150 hover:bg-paper"
           >
             <EventThumbnails photos={item.photos || []} />
             <div className="mt-4 flex items-start justify-between gap-3">
@@ -161,11 +176,18 @@ export default function EventList() {
                   </span>
                 </p>
               </div>
-              <StatusBadge
-                ready={item.ready}
-                readyLabel="Ready"
-                pendingLabel="Setup"
-              />
+              <div className="flex items-center gap-2">
+                <StatusBadge
+                  ready={item.ready}
+                  readyLabel="Ready"
+                  pendingLabel="Setup"
+                />
+                <ChevronRight
+                  className="text-muted md:hidden"
+                  size={18}
+                  aria-hidden="true"
+                />
+              </div>
             </div>
           </Link>
         ))}

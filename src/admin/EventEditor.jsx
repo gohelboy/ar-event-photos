@@ -1,25 +1,28 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-    Check,
-    Copy,
-    ExternalLink,
-    ImagePlus,
-    QrCode,
-    Trash2,
-    Upload,
-    Video,
+  Check,
+  Copy,
+  ExternalLink,
+  ImagePlus,
+  Pencil,
+  QrCode,
+  Trash2,
+  Upload,
+  Video,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useOutletContext } from "react-router-dom";
 import { toast } from "sonner";
 import {
-    deleteEvent,
-    getEvent,
-    getHostInfo,
-    guestPath,
-    guestUrl,
-    uploadPhoto,
-    uploadVideo,
+  deleteEvent,
+  deletePhoto,
+  getEvent,
+  getHostInfo,
+  guestPath,
+  guestUrl,
+  renameEvent,
+  uploadPhoto,
+  uploadVideo,
 } from "../api/events.js";
 import { queryKeys } from "../api/queries.js";
 import { prepareEventTracking } from "../ar/prepareEvent.js";
@@ -29,11 +32,12 @@ import ConfirmDialog from "../components/ConfirmDialog.jsx";
 import StatusBadge from "../components/StatusBadge.jsx";
 import { cn } from "../lib/cn.js";
 import {
-    loadImageSize,
-    loadVideoSize,
-    validatePhotoFile,
-    validateVideoFile,
+  loadImageSize,
+  loadVideoSize,
+  validatePhotoFile,
+  validateVideoFile,
 } from "../lib/files.js";
+import { setPageMeta } from "../lib/seo.js";
 
 function DropZone({ accept, multiple, disabled, onFiles, children }) {
   const [active, setActive] = useState(false);
@@ -41,7 +45,7 @@ function DropZone({ accept, multiple, disabled, onFiles, children }) {
   return (
     <label
       className={cn(
-        "grid min-h-28 cursor-pointer gap-3 rounded-3xl border border-dashed p-4 transition",
+        "grid min-h-28 cursor-pointer gap-3 rounded-3xl border border-dashed p-4 transition-[border-color,background-color] duration-150",
         active ? "border-copper bg-copper/5" : "border-line bg-paper",
         disabled && "pointer-events-none opacity-50",
       )}
@@ -72,6 +76,13 @@ function DropZone({ accept, multiple, disabled, onFiles, children }) {
   );
 }
 
+function scrollToId(id) {
+  document.getElementById(id)?.scrollIntoView({
+    behavior: "smooth",
+    block: "start",
+  });
+}
+
 export default function EventEditor({ eventId }) {
   const { onLogout } = useOutletContext();
   const navigate = useNavigate();
@@ -85,6 +96,9 @@ export default function EventEditor({ eventId }) {
   const [qrImage, setQrImage] = useState("");
   const [copied, setCopied] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [confirmPhoto, setConfirmPhoto] = useState(null);
+  const [editingName, setEditingName] = useState(false);
+  const [nameDraft, setNameDraft] = useState("");
 
   const eventQuery = useQuery({
     queryKey: queryKeys.event(eventId),
@@ -112,7 +126,19 @@ export default function EventEditor({ eventId }) {
   const refreshEvent = (next) => {
     queryClient.setQueryData(queryKeys.event(eventId), next);
     queryClient.invalidateQueries({ queryKey: queryKeys.events });
+    queryClient.invalidateQueries({ queryKey: queryKeys.guestEvent(eventId) });
   };
+
+  useEffect(() => {
+    setPageMeta({
+      title: event?.name
+        ? `${event.name} · AR Photo Magnet`
+        : "Event setup · AR Photo Magnet",
+      description: "Add photos and a video, prepare tracking, and share the guest QR code.",
+      robots: "noindex,nofollow",
+      path: `/admin/${eventId}`,
+    });
+  }, [event?.name, eventId]);
 
   useEffect(() => {
     if (!event?.ready || !shareUrl) {
@@ -141,13 +167,24 @@ export default function EventEditor({ eventId }) {
     };
   }, [event?.ready, shareUrl]);
 
+  const photoLimit = event?.photoLimit || 12;
+  const photoSlotsLeft = Math.max(0, photoLimit - (event?.photos.length || 0));
+
   const addPhotos = async (files) => {
     if (!files.length || busy) return;
+    if (!photoSlotsLeft) {
+      setError(`An event can have at most ${photoLimit} photographs.`);
+      return;
+    }
     setBusy("photos");
     setError("");
     let nextError = "";
     let latest = event;
-    for (const file of files) {
+    const allowed = files.slice(0, photoSlotsLeft);
+    if (files.length > allowed.length) {
+      nextError = `An event can have at most ${photoLimit} photographs.`;
+    }
+    for (const file of allowed) {
       const fileError = validatePhotoFile(file);
       if (fileError) {
         nextError = fileError;
@@ -223,6 +260,28 @@ export default function EventEditor({ eventId }) {
     onError: (deleteError) => setError(deleteError.message),
   });
 
+  const rename = useMutation({
+    mutationFn: (name) => renameEvent(eventId, name),
+    onSuccess: (next) => {
+      refreshEvent(next);
+      setEditingName(false);
+      setError("");
+      toast.success("Event renamed");
+    },
+    onError: (renameError) => setError(renameError.message),
+  });
+
+  const removePhoto = useMutation({
+    mutationFn: (photoId) => deletePhoto(eventId, photoId),
+    onSuccess: (next) => {
+      refreshEvent(next);
+      setConfirmPhoto(null);
+      setError("");
+      toast.success("Photo deleted");
+    },
+    onError: (deleteError) => setError(deleteError.message),
+  });
+
   const copyShareUrl = async () => {
     try {
       await navigator.clipboard.writeText(shareUrl);
@@ -239,7 +298,7 @@ export default function EventEditor({ eventId }) {
 
   if (eventQuery.isLoading) {
     return (
-      <AdminShell onLogout={onLogout} backTo="/" backLabel="Events">
+      <AdminShell onLogout={onLogout} backTo="/" backLabel="Events" title="Event">
         <div className="h-72 animate-pulse rounded-3xl bg-paper-2" />
       </AdminShell>
     );
@@ -247,7 +306,7 @@ export default function EventEditor({ eventId }) {
 
   if (!event) {
     return (
-      <AdminShell onLogout={onLogout} backTo="/" backLabel="Events">
+      <AdminShell onLogout={onLogout} backTo="/" backLabel="Events" title="Event">
         <p className="text-danger">
           {eventQuery.error?.message || error || "Event not found."}
         </p>
@@ -257,10 +316,10 @@ export default function EventEditor({ eventId }) {
 
   const canPrepare = Boolean(
     event.photos.length &&
-    event.video &&
-    compileProgress === null &&
-    !busy &&
-    !prepare.isPending,
+      event.video &&
+      compileProgress === null &&
+      !busy &&
+      !prepare.isPending,
   );
   const prepareHint = !event.photos.length
     ? "Add at least one photo to continue."
@@ -272,23 +331,82 @@ export default function EventEditor({ eventId }) {
           ? "Prepare again to add 8th Wall tracking for comparison."
           : "Prepare tracking so any event photo can play the video.";
 
-  const scrollToShare = () => {
-    shareSectionRef.current?.scrollIntoView({
-      behavior: "smooth",
-      block: "start",
-    });
-  };
+  const steps = [
+    ["Photos", event.photos.length > 0, "photos-section"],
+    ["Video", Boolean(event.video), "video-section"],
+    ["Share", event.ready, "share-section"],
+  ];
 
   return (
-    <AdminShell onLogout={onLogout} backTo="/" backLabel="Events">
+    <AdminShell
+      onLogout={onLogout}
+      backTo="/"
+      backLabel="Events"
+      title={event.name}
+    >
       <div className="flex flex-col gap-3">
         <div className="min-w-0">
           <p className="text-sm font-semibold uppercase tracking-[0.18em] text-copper">
             Event setup
           </p>
-          <h1 className="font-display mt-2 wrap-break-word text-4xl sm:text-5xl">
-            {event.name}
-          </h1>
+          {editingName ? (
+            <form
+              className="mt-2 flex flex-col gap-3 sm:flex-row sm:items-end"
+              onSubmit={(submitEvent) => {
+                submitEvent.preventDefault();
+                if (!nameDraft.trim() || rename.isPending) return;
+                rename.mutate(nameDraft);
+              }}
+            >
+              <label className="grid flex-1 gap-2 text-sm font-medium">
+                Event name
+                <input
+                  name="eventName"
+                  value={nameDraft}
+                  onChange={(changeEvent) => setNameDraft(changeEvent.target.value)}
+                  maxLength={80}
+                  autoComplete="off"
+                  className="min-h-12 rounded-2xl border border-line bg-card px-4"
+                />
+              </label>
+              <div className="grid grid-cols-2 gap-2 sm:flex">
+                <Button
+                  type="submit"
+                  disabled={!nameDraft.trim() || rename.isPending}
+                >
+                  {rename.isPending ? "Saving…" : "Save name"}
+                </Button>
+                <Button
+                  variant="secondary"
+                  disabled={rename.isPending}
+                  onClick={() => {
+                    setEditingName(false);
+                    setNameDraft(event.name);
+                  }}
+                >
+                  Cancel
+                </Button>
+              </div>
+            </form>
+          ) : (
+            <div className="mt-2 flex items-start gap-3">
+              <h1 className="font-display min-w-0 wrap-break-word text-4xl sm:text-5xl">
+                {event.name}
+              </h1>
+              <Button
+                variant="secondary"
+                className="mt-1 shrink-0 px-3"
+                aria-label="Rename event"
+                onClick={() => {
+                  setNameDraft(event.name);
+                  setEditingName(true);
+                }}
+              >
+                <Pencil size={16} aria-hidden="true" />
+                <span className="hidden sm:inline">Rename</span>
+              </Button>
+            </div>
+          )}
         </div>
         <StatusBadge
           ready={event.ready}
@@ -297,31 +415,32 @@ export default function EventEditor({ eventId }) {
         />
       </div>
 
-      <ol className="mt-5 grid grid-cols-3 gap-2">
-        {[
-          ["Photos", event.photos.length > 0],
-          ["Video", Boolean(event.video)],
-          ["Share", event.ready],
-        ].map(([label, done], index) => (
-          <li
-            key={label}
-            className={cn(
-              "flex min-h-12 flex-col items-center justify-center gap-1 rounded-2xl border px-2 py-2 text-center text-sm sm:flex-row sm:gap-2 sm:px-4",
-              done
-                ? "border-ready/20 bg-ready/8 text-ready"
-                : "border-line bg-card text-muted",
-            )}
-          >
-            <span className="grid size-7 place-items-center rounded-full bg-paper text-xs font-semibold">
-              {done ? <Check size={14} aria-hidden="true" /> : index + 1}
-            </span>
-            {label}
-          </li>
-        ))}
-      </ol>
+      <nav aria-label="Event setup steps" className="mt-5">
+        <ol className="grid grid-cols-3 gap-2">
+          {steps.map(([label, done, target], index) => (
+            <li key={label}>
+              <button
+                type="button"
+                className={cn(
+                  "flex min-h-12 w-full flex-col items-center justify-center gap-1 rounded-2xl border px-2 py-2 text-center text-sm sm:flex-row sm:gap-2 sm:px-4",
+                  done
+                    ? "border-ready/20 bg-ready/8 text-ready"
+                    : "border-line bg-card text-muted",
+                )}
+                onClick={() => scrollToId(target)}
+              >
+                <span className="grid size-7 place-items-center rounded-full bg-paper text-xs font-semibold">
+                  {done ? <Check size={14} aria-hidden="true" /> : index + 1}
+                </span>
+                {label}
+              </button>
+            </li>
+          ))}
+        </ol>
+      </nav>
 
       <section className="mt-5 grid gap-4 lg:grid-cols-2">
-        <article className="rounded-3xl border border-line bg-card p-4 sm:p-5">
+        <article id="photos-section" className="surface scroll-mt-24 p-4 sm:p-5">
           <div className="flex items-start justify-between gap-3">
             <div>
               <h2 className="font-display text-2xl">Photos</h2>
@@ -329,7 +448,9 @@ export default function EventEditor({ eventId }) {
                 Guests can scan any photo from this event.
               </p>
             </div>
-            <span className="text-sm text-muted">{event.photos.length}</span>
+            <span className="text-sm tabular-nums text-muted">
+              {event.photos.length} / {photoLimit}
+            </span>
           </div>
 
           {event.photos.length ? (
@@ -348,8 +469,19 @@ export default function EventEditor({ eventId }) {
                     decoding="async"
                     className="h-32 w-full object-cover sm:h-36"
                   />
-                  <figcaption className="truncate px-3 py-2 text-sm">
-                    {photo.name}
+                  <figcaption className="flex items-center gap-2 px-2 py-2">
+                    <span className="min-w-0 flex-1 truncate px-1 text-sm">
+                      {photo.name}
+                    </span>
+                    <button
+                      type="button"
+                      className="grid size-12 shrink-0 place-items-center rounded-full text-danger hover:bg-danger/10"
+                      aria-label={`Delete ${photo.name}`}
+                      disabled={Boolean(busy) || removePhoto.isPending}
+                      onClick={() => setConfirmPhoto(photo)}
+                    >
+                      <Trash2 size={16} aria-hidden="true" />
+                    </button>
                   </figcaption>
                 </figure>
               ))}
@@ -360,28 +492,38 @@ export default function EventEditor({ eventId }) {
             <DropZone
               accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
               multiple
-              disabled={Boolean(busy)}
+              disabled={Boolean(busy) || !photoSlotsLeft}
               onFiles={addPhotos}
             >
               <div className="grid min-h-24 place-items-center text-center">
                 <ImagePlus className="text-copper" aria-hidden="true" />
                 <strong>
-                  {event.photos.length ? "Add more photos" : "Add photos"}
+                  {!photoSlotsLeft
+                    ? "Photo limit reached"
+                    : event.photos.length
+                      ? "Add more photos"
+                      : "Add photos"}
                 </strong>
                 <span className="text-sm text-muted">
-                  <span className="sm:hidden">
-                    Tap to choose JPG, PNG, or WebP
-                  </span>
-                  <span className="hidden sm:inline">
-                    Drop or choose JPG, PNG, or WebP
-                  </span>
+                  {!photoSlotsLeft
+                    ? `This event already has ${photoLimit} photographs.`
+                    : (
+                      <>
+                        <span className="sm:hidden">
+                          Tap to choose JPG, PNG, or WebP
+                        </span>
+                        <span className="hidden sm:inline">
+                          Drop or choose JPG, PNG, or WebP
+                        </span>
+                      </>
+                    )}
                 </span>
               </div>
             </DropZone>
           </div>
         </article>
 
-        <article className="rounded-3xl border border-line bg-card p-4 sm:p-5">
+        <article id="video-section" className="surface scroll-mt-24 p-4 sm:p-5">
           <div>
             <h2 className="font-display text-2xl">Video</h2>
             <p className="mt-1 text-sm text-muted">
@@ -441,7 +583,7 @@ export default function EventEditor({ eventId }) {
         </p>
       ) : null}
 
-      <section className="mt-5 rounded-3xl border border-line bg-card p-4 sm:p-5">
+      <section id="prepare-section" className="surface mt-5 scroll-mt-24 p-4 sm:p-5">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="font-display text-2xl">Prepare tracking</h2>
@@ -477,8 +619,9 @@ export default function EventEditor({ eventId }) {
 
       {event.ready ? (
         <section
+          id="share-section"
           ref={shareSectionRef}
-          className="mt-5 grid gap-5 rounded-3xl border border-line bg-card p-4 sm:p-5 lg:grid-cols-[1fr_auto] lg:items-center"
+          className="surface mt-5 grid scroll-mt-24 gap-5 p-4 sm:p-5 lg:grid-cols-[1fr_auto] lg:items-center"
         >
           {qrImage ? (
             <img
@@ -540,7 +683,11 @@ export default function EventEditor({ eventId }) {
             ) : null}
           </div>
         </section>
-      ) : null}
+      ) : (
+        <div id="share-section" className="sr-only">
+          Share becomes available after the event is prepared.
+        </div>
+      )}
 
       <div className="mt-6">
         <Button
@@ -557,7 +704,7 @@ export default function EventEditor({ eventId }) {
 
       <div className="sticky-action sm:hidden">
         {event.ready ? (
-          <Button className="w-full" onClick={scrollToShare}>
+          <Button className="w-full" onClick={() => scrollToId("share-section")}>
             <QrCode size={16} aria-hidden="true" />
             Show guest QR code
           </Button>
@@ -581,6 +728,18 @@ export default function EventEditor({ eventId }) {
         busy={remove.isPending}
         onCancel={() => setConfirmDelete(false)}
         onConfirm={() => remove.mutate()}
+      />
+
+      <ConfirmDialog
+        open={Boolean(confirmPhoto)}
+        title="Delete this photo?"
+        body="Guests will no longer be able to scan this photograph. Prepare the event again after changing photos."
+        confirmLabel="Delete photo"
+        busy={removePhoto.isPending}
+        onCancel={() => setConfirmPhoto(null)}
+        onConfirm={() => {
+          if (confirmPhoto) removePhoto.mutate(confirmPhoto.id);
+        }}
       />
     </AdminShell>
   );

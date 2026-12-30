@@ -1,10 +1,11 @@
-import { useState } from "react";
-import { Eye, EyeOff, LockKeyhole, Sparkles } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Eye, EyeOff, LockKeyhole } from "lucide-react";
 import { useMutation } from "@tanstack/react-query";
 import BrandMark from "../components/BrandMark.jsx";
 import Button from "../components/Button.jsx";
 import CreditFooter from "../components/CreditFooter.jsx";
 import { loginAdmin } from "../api/auth.js";
+import { setPageMeta } from "../lib/seo.js";
 
 export default function LoginPage({ onSuccess }) {
   const [password, setPassword] = useState("");
@@ -15,6 +16,16 @@ export default function LoginPage({ onSuccess }) {
     onError: () => setPassword(""),
   });
 
+  useEffect(() => {
+    setPageMeta({
+      title: "Sign in · AR Photo Magnet",
+      description:
+        "Sign in to create event photo magnets, upload photos and a video, and share a guest QR code.",
+      robots: "noindex,nofollow",
+      path: "/",
+    });
+  }, []);
+
   const onSubmit = (event) => {
     event.preventDefault();
     if (!password || login.isPending) return;
@@ -22,15 +33,17 @@ export default function LoginPage({ onSuccess }) {
   };
 
   return (
-    <main className="grid min-h-dvh lg:grid-cols-[1.1fr_0.9fr]">
+    <main className="grid min-h-dvh lg:grid-cols-[1.05fr_0.95fr]">
+      <a className="skip-link" href="#login-form">
+        Skip to sign in
+      </a>
       <section className="relative hidden overflow-hidden bg-ink px-12 py-12 text-paper lg:flex lg:flex-col">
         <BrandMark light />
         <div className="my-auto max-w-xl">
-          <p className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-sm">
-            <Sparkles size={16} aria-hidden="true" />
+          <p className="text-sm font-semibold uppercase tracking-[0.18em] text-copper">
             Event photo magnets
           </p>
-          <h1 className="font-display mt-6 text-6xl leading-[0.95]">
+          <h1 className="font-display mt-5 text-6xl leading-[0.95]">
             Print the photo.
             <br />
             Play the memory.
@@ -57,7 +70,7 @@ export default function LoginPage({ onSuccess }) {
             Enter the admin password to manage events and share guest QR codes.
           </p>
 
-          <form className="mt-8 grid gap-4" onSubmit={onSubmit}>
+          <form id="login-form" className="mt-8 grid gap-4" onSubmit={onSubmit}>
             <label className="grid gap-2 text-sm font-medium">
               Password
               <span className="relative">
@@ -80,7 +93,7 @@ export default function LoginPage({ onSuccess }) {
                   onClick={() => setVisible((value) => !value)}
                   aria-label={visible ? "Hide password" : "Show password"}
                 >
-                  {visible ? <EyeOff size={18} /> : <Eye size={18} />}
+                  {visible ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
                 </button>
               </span>
             </label>

@@ -10,7 +10,9 @@ import {
 } from "react-router-dom";
 import { isAdminSession, logoutAdmin } from "./api/auth.js";
 import { queryKeys } from "./api/queries.js";
+import CreditFooter from "./components/CreditFooter.jsx";
 import PageState from "./components/PageState.jsx";
+import { setPageMeta } from "./lib/seo.js";
 
 const EventList = lazy(() => import("./admin/EventList.jsx"));
 const EventEditor = lazy(() => import("./admin/EventEditor.jsx"));
@@ -21,12 +23,23 @@ const EVENT_ID = /^[a-z0-9-]{8,80}$/;
 
 function GuestRoute() {
   const { eventId } = useParams();
+  useEffect(() => {
+    if (!EVENT_ID.test(eventId || "")) {
+      setPageMeta({
+        title: "Event unavailable · AR Photo Magnet",
+        description: "This guest link is invalid.",
+        robots: "noindex,nofollow",
+      });
+    }
+  }, [eventId]);
+
   if (!EVENT_ID.test(eventId || "")) {
     return (
       <main className="grid min-h-dvh place-items-center bg-guest px-6 text-center text-paper">
-        <div>
+        <div className="w-[min(440px,100%)]">
           <h1 className="font-display text-3xl">Event unavailable</h1>
           <p className="mt-3 text-paper/70">This guest link is invalid.</p>
+          <CreditFooter className="text-paper/55" />
         </div>
       </main>
     );
