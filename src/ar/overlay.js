@@ -1,8 +1,7 @@
 import * as THREE from "three";
-import { withMediaCors } from "../lib/media.js";
 
 export function createOverlayVideo(videoUrl) {
-  const video = withMediaCors(document.createElement("video"), videoUrl);
+  const video = document.createElement("video");
   video.src = videoUrl;
   video.loop = true;
   video.muted = false;

@@ -20,7 +20,3 @@ export function apiErrorMessage(error, fallback = "Request failed.") {
   if (error instanceof Error && error.message) return error.message;
   return fallback;
 }
-
-export function isUnauthorized(error) {
-  return axios.isAxiosError(error) && error.response?.status === 401;
-}

@@ -1,4 +1,3 @@
-import { withMediaCors } from "../lib/media.js";
 import { loadEighthWallEngine } from "./eighthWallEngine.js";
 import { waitForVideo } from "./overlay.js";
 
@@ -17,7 +16,7 @@ function warmVideo(url) {
     preloadedVideoUrl = "";
   }
 
-  const video = withMediaCors(document.createElement("video"), url);
+  const video = document.createElement("video");
   video.src = url;
   video.preload = "auto";
   video.muted = true;

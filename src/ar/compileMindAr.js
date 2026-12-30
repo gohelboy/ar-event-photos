@@ -1,10 +1,8 @@
-import { withMediaCors } from "../lib/media.js";
-
 const COMPILE_MAX_EDGE = 1600;
 
 function loadHtmlImage(url) {
   return new Promise((resolve, reject) => {
-    const image = withMediaCors(new Image(), url);
+    const image = new Image();
     image.onload = () => resolve(image);
     image.onerror = () =>
       reject(new Error("The photograph could not be read."));
