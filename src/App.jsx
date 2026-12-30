@@ -1,49 +1,104 @@
-import { lazy, Suspense, useEffect, useState } from "react";
-import CreditFooter from "./CreditFooter.jsx";
-import { isAdminSession, logoutAdmin } from "./lib/auth.js";
-import { readRoute } from "./lib/route.js";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { lazy, Suspense, useEffect } from "react";
+import {
+    Navigate,
+    Outlet,
+    Route,
+    Routes,
+    useLocation,
+    useParams,
+} from "react-router-dom";
+import { isAdminSession, logoutAdmin } from "./api/auth.js";
+import { queryKeys } from "./api/queries.js";
+import PageState from "./components/PageState.jsx";
 
-const AdminApp = lazy(() => import("./admin/AdminApp.jsx"));
+const EventList = lazy(() => import("./admin/EventList.jsx"));
+const EventEditor = lazy(() => import("./admin/EventEditor.jsx"));
 const GuestApp = lazy(() => import("./guest/GuestApp.jsx"));
 const LoginPage = lazy(() => import("./admin/LoginPage.jsx"));
 
-function PageFallback({ guest }) {
-  return (
-    <main className={guest ? "guest-page attendee-page" : "page"}>
-      <p className="muted">{guest ? "Loading event…" : "Loading…"}</p>
-      <CreditFooter />
-    </main>
-  );
+const EVENT_ID = /^[a-z0-9-]{8,80}$/;
+
+function GuestRoute() {
+  const { eventId } = useParams();
+  if (!EVENT_ID.test(eventId || "")) {
+    return (
+      <main className="grid min-h-dvh place-items-center bg-guest px-6 text-center text-paper">
+        <div>
+          <h1 className="font-display text-3xl">Event unavailable</h1>
+          <p className="mt-3 text-paper/70">This guest link is invalid.</p>
+        </div>
+      </main>
+    );
+  }
+  return <GuestApp eventId={eventId} />;
 }
 
-export default function App() {
-  const [route, setRoute] = useState(() => readRoute());
-  const [authed, setAuthed] = useState(() => isAdminSession());
+function AdminEventRoute() {
+  const { eventId } = useParams();
+  if (!EVENT_ID.test(eventId || "")) {
+    return <Navigate to="/" replace />;
+  }
+  return <EventEditor eventId={eventId} />;
+}
 
-  useEffect(() => {
-    const sync = () => setRoute(readRoute());
-    window.addEventListener("popstate", sync);
-    return () => window.removeEventListener("popstate", sync);
-  }, []);
+function AdminGate() {
+  const queryClient = useQueryClient();
+  const sessionQuery = useQuery({
+    queryKey: queryKeys.session,
+    queryFn: isAdminSession,
+    retry: false,
+  });
+  const logout = useMutation({
+    mutationFn: logoutAdmin,
+    onSuccess: () => {
+      queryClient.setQueryData(queryKeys.session, false);
+      queryClient.removeQueries({ queryKey: queryKeys.events });
+    },
+  });
 
-  let page = null;
-  if (route.name === "guest") page = <GuestApp eventId={route.eventId} />;
-  else if (!authed) page = <LoginPage onSuccess={() => setAuthed(true)} />;
-  else {
-    page = (
-      <AdminApp
-        eventId={route.name === "admin-event" ? route.eventId : ""}
-        onLogout={() => {
-          logoutAdmin();
-          setAuthed(false);
-        }}
+  if (sessionQuery.isLoading) {
+    return <PageState title="Loading" body="Checking your admin session…" />;
+  }
+
+  if (!sessionQuery.data) {
+    return (
+      <LoginPage
+        onSuccess={() => queryClient.setQueryData(queryKeys.session, true)}
       />
     );
   }
 
+  return <Outlet context={{ onLogout: () => logout.mutate() }} />;
+}
+
+export default function App() {
+  const location = useLocation();
+  const guest = location.pathname.startsWith("/e/");
+
+  useEffect(() => {
+    document.body.classList.toggle("is-guest", guest);
+    return () => document.body.classList.remove("is-guest");
+  }, [guest]);
+
   return (
-    <Suspense fallback={<PageFallback guest={route.name === "guest"} />}>
-      {page}
+    <Suspense
+      fallback={
+        <PageState
+          guest={guest}
+          title="Loading"
+          body="Opening AR Photo Magnet…"
+        />
+      }
+    >
+      <Routes>
+        <Route path="/e/:eventId" element={<GuestRoute />} />
+        <Route element={<AdminGate />}>
+          <Route path="/" element={<EventList />} />
+          <Route path="/admin/:eventId" element={<AdminEventRoute />} />
+        </Route>
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
     </Suspense>
   );
 }
