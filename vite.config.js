@@ -1,78 +1,43 @@
 import tailwindcss from "@tailwindcss/vite";
 import basicSsl from "@vitejs/plugin-basic-ssl";
 import react from "@vitejs/plugin-react";
-import {
-  cpSync,
-  createReadStream,
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  statSync,
-} from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
 
 const clientDir = path.dirname(fileURLToPath(import.meta.url));
-const xrDir = path.join(clientDir, "node_modules", "@8thwall", "engine-binary", "dist");
 
 function serverPort() {
   const envFile = path.join(clientDir, "..", "server", ".env");
   if (!existsSync(envFile)) return 8787;
   const match = readFileSync(envFile, "utf8").match(/^PORT=(\d+)\s*$/m);
-  const port = Number(match?.[1] || 8787);
-  return Number.isInteger(port) && port > 0 ? port : 8787;
+  return Number(match?.[1]) || 8787;
 }
 
-function eighthWallAssets() {
-  return {
-    name: "eighth-wall-assets",
-    configureServer(server) {
-      server.middlewares.use("/xr", (req, res, next) => {
-        const relative = decodeURIComponent(String(req.url || "").split("?")[0]).replace(
-          /^\/+/,
-          "",
-        );
-        const file = path.normalize(path.join(xrDir, relative));
-        if (!file.startsWith(xrDir) || !existsSync(file) || !statSync(file).isFile()) {
-          next();
-          return;
-        }
-        if (file.endsWith(".js")) res.setHeader("Content-Type", "text/javascript");
-        createReadStream(file).pipe(res);
-      });
-    },
-    closeBundle() {
-      const dest = path.join(clientDir, "dist", "xr");
-      mkdirSync(dest, { recursive: true });
-      cpSync(xrDir, dest, { recursive: true });
-    },
-  };
-}
+// The site's public address, for search engines and link previews. Vercel
+// provides it; elsewhere, set VITE_SITE_URL.
+const { VERCEL_PROJECT_PRODUCTION_URL: vercelHost } = process.env;
+process.env.VITE_SITE_URL ??= vercelHost ? `https://${vercelHost}` : "";
 
 export default defineConfig(({ mode }) => {
   const https = mode === "https";
-  const apiOrigin =
-    process.env.API_ORIGIN ||
-    `${https ? "https" : "http"}://127.0.0.1:${serverPort()}`;
-  const proxy = {
-    "/api": { target: apiOrigin, changeOrigin: true, secure: false },
-    "/events": { target: apiOrigin, changeOrigin: true, secure: false },
-  };
+  const target =
+    process.env.API_ORIGIN || `${https ? "https" : "http"}://127.0.0.1:${serverPort()}`;
+  // "secure: false" only accepts the server's own local test certificate.
+  const proxy = Object.fromEntries(
+    ["/api", "/events"].map((route) => [route, { target, changeOrigin: true, secure: false }]),
+  );
   return {
-    plugins: [react(), tailwindcss(), eighthWallAssets(), https ? basicSsl() : null].filter(
-      Boolean,
-    ),
-    server: {
-      host: true,
-      proxy,
-    },
-    preview: {
-      host: true,
-      proxy,
-    },
-    resolve: {
-      dedupe: ["three"],
+    plugins: [react(), tailwindcss(), https && basicSsl()],
+    server: { host: true, proxy },
+    preview: { host: true, proxy },
+    resolve: { dedupe: ["three"] },
+    build: {
+      // MindAR is one large file that loads only with the camera.
+      chunkSizeWarningLimit: 2000,
+      // Drawings stay separate files, so a guest loads only their event's.
+      assetsInlineLimit: (file) => (file.endsWith(".svg") ? false : undefined),
     },
   };
 });

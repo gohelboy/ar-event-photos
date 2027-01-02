@@ -1,173 +1,94 @@
-import { api, apiErrorMessage, publicApi } from "./client.js";
+import axios from "axios";
+import { newId } from "../newId.js";
 
-function wrap(error, fallback) {
-  throw new Error(apiErrorMessage(error, fallback));
-}
+const api = axios.create({ headers: { "Cache-Control": "no-store" } });
 
-export async function getHostInfo() {
+async function request(config) {
   try {
-    const { data } = await api.get("/api/host");
-    return data;
+    return (await api.request(config)).data;
   } catch (error) {
-    wrap(error, "Could not load host information.");
+    const reason = error.response ? error.response.data?.error : "Could not reach the server.";
+    const failure = new Error(reason || "Something went wrong. Try again.");
+    failure.status = error.response?.status || 0;
+    throw failure;
   }
 }
 
-export async function listEvents() {
-  try {
-    const { data } = await api.get("/api/events");
-    return {
-      events: Array.isArray(data.events) ? data.events : [],
-    };
-  } catch (error) {
-    wrap(error, "Could not load events.");
-  }
-}
+const PART_SIZE = 4 * 1024 * 1024;
+const TRIES = 4;
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-export async function createEvent(name) {
-  try {
-    const { data } = await api.post("/api/events", { name });
-    return data;
-  } catch (error) {
-    wrap(error, "Could not create the event.");
-  }
-}
-
-export async function renameEvent(id, name) {
-  try {
-    const { data } = await api.patch(`/api/events/${id}`, { name });
-    return data;
-  } catch (error) {
-    wrap(error, "Could not rename the event.");
-  }
-}
-
-export async function getEvent(id) {
-  try {
-    const { data } = await api.get(`/api/events/${id}`);
-    return data;
-  } catch (error) {
-    wrap(error, "Could not load the event.");
-  }
-}
-
-export async function getGuestEvent(id) {
-  try {
-    const { data } = await publicApi.get(`/events/${id}/event.json`);
-    if (!data || typeof data !== "object" || !data.id) {
-      throw new Error("Event not found.");
+// Phones drop their connection now and then, so a failed send is tried again.
+async function send(config) {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      return await request(config);
+    } catch (error) {
+      if (attempt === TRIES || (error.status && error.status < 500)) throw error;
+      await wait(1000 * attempt);
     }
-    return data;
-  } catch (error) {
-    wrap(error, "This event is unavailable.");
   }
 }
 
-export async function deleteEvent(id) {
-  try {
-    const { data } = await api.delete(`/api/events/${id}`);
-    return data;
-  } catch (error) {
-    wrap(error, "Could not delete the event.");
-  }
-}
-
-export async function deletePhoto(eventId, photoId) {
-  try {
-    const { data } = await api.delete(`/api/events/${eventId}/photos/${photoId}`);
-    return data;
-  } catch (error) {
-    wrap(error, "Could not delete the photograph.");
-  }
-}
-
-export async function uploadPhoto(eventId, file, size, onProgress) {
-  const params = new URLSearchParams({
-    name: file.name,
-    width: String(size.width),
-    height: String(size.height),
-  });
-  try {
-    const { data } = await api.post(
-      `/api/events/${eventId}/photos?${params}`,
-      file,
-      {
-        headers: { "Content-Type": file.type || "application/octet-stream" },
-        onUploadProgress: (progressEvent) => {
-          if (!progressEvent.total) return;
-          onProgress?.(
-            Math.round((progressEvent.loaded / progressEvent.total) * 100),
-          );
-        },
-      },
-    );
-    return data;
-  } catch (error) {
-    wrap(error, "Could not upload the photograph.");
-  }
-}
-
-export async function uploadVideo(eventId, file, size, onProgress) {
-  const params = new URLSearchParams({
-    name: file.name,
-    width: String(size.width),
-    height: String(size.height),
-  });
-  try {
-    const { data } = await api.post(
-      `/api/events/${eventId}/video?${params}`,
-      file,
-      {
-        headers: { "Content-Type": file.type || "application/octet-stream" },
-        onUploadProgress: (progressEvent) => {
-          if (!progressEvent.total) return;
-          onProgress?.(
-            Math.round((progressEvent.loaded / progressEvent.total) * 100),
-          );
-        },
-      },
-    );
-    return data;
-  } catch (error) {
-    wrap(error, "Could not upload the video.");
-  }
-}
-
-export async function uploadMind(eventId, blob) {
-  try {
-    const { data } = await api.post(`/api/events/${eventId}/mind`, blob, {
+// Large files go up in parts: a slow connection then only has to finish a small
+// piece at a time, and a drop does not start the whole file again.
+async function upload(method, url, file, { params, onProgress } = {}) {
+  const part = file.size > PART_SIZE ? newId() : undefined;
+  for (let offset = 0; ; offset += PART_SIZE) {
+    const piece = part ? file.slice(offset, offset + PART_SIZE) : file;
+    const answer = await send({
+      method,
+      url,
+      data: piece,
+      params: part ? { ...params, part, offset, total: file.size } : params,
       headers: { "Content-Type": "application/octet-stream" },
+      onUploadProgress: ({ loaded }) => onProgress?.(Math.min(1, (offset + loaded) / file.size)),
     });
-    return data;
-  } catch (error) {
-    wrap(error, "Could not save tracking data.");
+    if (offset + piece.size >= file.size) return answer;
   }
 }
 
-export async function uploadEighthWall(eventId, targets) {
-  try {
-    const { data } = await api.post(`/api/events/${eventId}/eighthwall`, {
-      targets,
-    });
-    return data;
-  } catch (error) {
-    wrap(error, "Could not save 8th Wall tracking.");
-  }
+const eventUrl = (id) => `/api/events/${id}`;
+
+// No connection is not the same as signed out, so only the server's "no" counts.
+export const isSignedIn = () =>
+  request({ url: "/api/admin/session" }).then(() => true, (error) => {
+    if (error.status === 401) return false;
+    throw error;
+  });
+export const signIn = (password) =>
+  request({ method: "post", url: "/api/admin/login", data: { password } });
+export const signOut = () => request({ method: "post", url: "/api/admin/logout" });
+
+export const listEvents = async () => (await request({ url: "/api/events" })).events;
+export const createEvent = (name, type) =>
+  request({ method: "post", url: "/api/events", data: { name, type } });
+export const getEvent = (id) => request({ url: eventUrl(id) });
+export const updateEvent = (id, data) => request({ method: "patch", url: eventUrl(id), data });
+export const deleteEvent = (id) => request({ method: "delete", url: eventUrl(id) });
+export const getActivity = (id) => request({ url: `${eventUrl(id)}/activity` });
+
+export const uploadPhoto = (id, file, name, onProgress) =>
+  upload("post", `${eventUrl(id)}/photos`, file, { params: { name }, onProgress });
+export const deletePhoto = (id, photoId) =>
+  request({ method: "delete", url: `${eventUrl(id)}/photos/${photoId}` });
+export const uploadTracking = (id, photoId, blob) =>
+  upload("put", `${eventUrl(id)}/photos/${photoId}/tracking`, blob);
+export const uploadVideo = (id, file, name, onProgress) =>
+  upload("put", `${eventUrl(id)}/video`, file, { params: { name }, onProgress });
+
+export const getGuestEvent = (id) => request({ url: `/api/guest/${id}` });
+
+// Counts only; never allowed to get in the way of the guest.
+export function sendActivity(id, type) {
+  const body = new Blob([JSON.stringify({ type })], { type: "application/json" });
+  navigator.sendBeacon?.(`/api/guest/${id}/activity`, body);
 }
 
-export function guestPath(eventId) {
-  return `/e/${eventId}`;
-}
-
-export function guestUrl(eventId, lanUrls = []) {
-  const host = window.location.hostname;
-  if (host !== "localhost" && host !== "127.0.0.1") {
-    return `${window.location.origin}${guestPath(eventId)}`;
-  }
-
-  const pageIsHttps = window.location.protocol === "https:";
-  const preferred =
-    lanUrls.find((url) => (pageIsHttps ? url.startsWith("https://") : true)) ||
-    lanUrls[0];
-  return `${preferred || window.location.origin}${guestPath(eventId)}`;
+// On a laptop "localhost" means nothing to a phone, so use the network address.
+export async function getGuestUrl(id) {
+  const { hostname, origin, protocol } = window.location;
+  if (hostname !== "localhost" && hostname !== "127.0.0.1") return `${origin}/e/${id}`;
+  const { urls } = await request({ url: "/api/host" });
+  return `${urls.find((url) => url.startsWith(protocol)) || urls[0] || origin}/e/${id}`;
 }

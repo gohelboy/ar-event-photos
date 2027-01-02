@@ -1,0 +1,21 @@
+{
+  "id": "/",
+  "name": "Photu",
+  "short_name": "Photu",
+  "description": "Make printed photos play your video. Add photos and a video, put out the QR code, and guests point a phone at a print.",
+  "lang": "en",
+  "categories": ["photo", "events"],
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#bfded3",
+  "theme_color": "#bfded3",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icons/icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "New event", "url": "/new", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }] }
+  ]
+}

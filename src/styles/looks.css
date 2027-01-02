@@ -1,0 +1,477 @@
+/* One look for each kind of event. Setting data-look on any element recolours
+   everything inside it; without one, it is the plain fridge door. */
+
+@import "@fontsource/rozha-one/400.css";
+
+/* Also what "other" looks like. Every value is set here, so that one look
+   inside another starts clean. */
+[data-look] {
+  --color-enamel: #bfded3;
+  --color-enamel-deep: #a6cfc1;
+  --color-ink: #10312b;
+  --color-soft: #33544c;
+  --color-accent: #cf3224;
+  --color-accent-deep: #ab2418;
+  --color-on-accent: #ffffff;
+  --font-display: "Baloo 2 Variable", ui-rounded, system-ui, sans-serif;
+  --decor: none;
+  --decor-height: 0px;
+  --pin: none;
+  --pin-size: 22px;
+}
+
+/* Drawn fasteners need none of the round magnet's own shading. */
+[data-look]:not([data-look="other"]) {
+  --decor-height: clamp(38px, 10.5dvh - 8px, 100px);
+  --pin-back: transparent;
+  --pin-radius: 0;
+  --pin-shade: none;
+  --pin-drop: drop-shadow(0 2px 2px rgb(0 0 0 / 0.35));
+}
+
+[data-look="other"] {
+  --pin-back: initial;
+  --pin-radius: initial;
+  --pin-shade: initial;
+  --pin-drop: initial;
+}
+
+[data-look="wedding"] {
+  --color-enamel: #9c1348;
+  --color-enamel-deep: #7c0c37;
+  --color-ink: #fff6ea;
+  --color-soft: #ffd6df;
+  --color-accent: #ffb92e;
+  --color-accent-deep: #ffcb62;
+  --color-on-accent: #4a0720;
+  --font-display: "Rozha One", ui-serif, Georgia, serif;
+  --decor: url("../looks/wedding.svg");
+  --pin: url("../looks/marigold.svg");
+  --pin-size: 34px;
+}
+
+[data-look="birthday"] {
+  --color-enamel: #ffd04a;
+  --color-enamel-deep: #f5bb1f;
+  --color-ink: #2b1a4a;
+  --color-soft: #4f3a63;
+  --color-accent: #cf1f67;
+  --color-accent-deep: #a81350;
+  --decor: url("../looks/birthday.svg");
+  --pin: url("../looks/tape.svg");
+  --pin-size: 52px;
+}
+
+[data-look="anniversary"] {
+  --color-enamel: #f6cdd3;
+  --color-enamel-deep: #ecb3bc;
+  --color-ink: #4a1020;
+  --color-soft: #6d2c3d;
+  --color-accent: #b3122f;
+  --color-accent-deep: #8c0f25;
+  --font-display: "Rozha One", ui-serif, Georgia, serif;
+  --decor: url("../looks/anniversary.svg");
+  --pin: url("../looks/heart.svg");
+  --pin-size: 32px;
+}
+
+[data-look="baby"] {
+  --color-enamel: #cfe6f5;
+  --color-enamel-deep: #b2d5ec;
+  --color-ink: #1d3557;
+  --color-soft: #3b5272;
+  --color-accent: #b8345a;
+  --color-accent-deep: #94264a;
+  --decor: url("../looks/baby.svg");
+  --pin: url("../looks/peg.svg");
+  --pin-size: 34px;
+}
+
+[data-look="party"] {
+  --color-enamel: #1d1648;
+  --color-enamel-deep: #130d35;
+  --color-ink: #ffffff;
+  --color-soft: #cdc6f3;
+  --color-accent: #ff7ba6;
+  --color-accent-deep: #ff9abb;
+  --color-on-accent: #1d1648;
+  --decor: url("../looks/party.svg");
+  --pin: url("../looks/star.svg");
+  --pin-size: 32px;
+}
+
+[data-look="festival"] {
+  --color-enamel: #0b5f5c;
+  --color-enamel-deep: #074b49;
+  --color-ink: #fff8e6;
+  --color-soft: #c8e8e0;
+  --color-accent: #ffb92e;
+  --color-accent-deep: #ffcb62;
+  --color-on-accent: #06302f;
+  --font-display: "Rozha One", ui-serif, Georgia, serif;
+  --decor: url("../looks/festival.svg");
+  --pin: url("../looks/marigold.svg");
+  --pin-size: 34px;
+}
+
+[data-look="holi"] {
+  --color-enamel: #ffffff;
+  --color-enamel-deep: #f1eafc;
+  --color-ink: #35135e;
+  --color-soft: #5b4577;
+  --color-accent: #c9156b;
+  --color-accent-deep: #a10f55;
+  --decor: url("../looks/holi.svg");
+  --pin: url("../looks/splash.svg");
+  --pin-size: 36px;
+}
+
+[data-look="eid"] {
+  --color-enamel: #4a2274;
+  --color-enamel-deep: #381759;
+  --color-ink: #fff6e0;
+  --color-soft: #e0cff2;
+  --color-accent: #f3c456;
+  --color-accent-deep: #f8d685;
+  --color-on-accent: #331053;
+  --font-display: "Rozha One", ui-serif, Georgia, serif;
+  --decor: url("../looks/eid.svg");
+  --pin: url("../looks/moon.svg");
+  --pin-size: 32px;
+}
+
+[data-look="christmas"] {
+  --color-enamel: #e3eee9;
+  --color-enamel-deep: #cbded6;
+  --color-ink: #16382b;
+  --color-soft: #3a5a4c;
+  --color-accent: #b9232b;
+  --color-accent-deep: #921a21;
+  --font-display: "Rozha One", ui-serif, Georgia, serif;
+  --decor: url("../looks/christmas.svg");
+  --pin: url("../looks/bauble.svg");
+  --pin-size: 32px;
+}
+
+[data-look="graduation"] {
+  --color-enamel: #2344ad;
+  --color-enamel-deep: #1a3590;
+  --color-ink: #ffffff;
+  --color-soft: #d3dcff;
+  --color-accent: #ffd25e;
+  --color-accent-deep: #ffe08c;
+  --color-on-accent: #14286b;
+  --font-display: "Rozha One", ui-serif, Georgia, serif;
+  --decor: url("../looks/graduation.svg");
+  --pin: url("../looks/rosette.svg");
+  --pin-size: 36px;
+}
+
+[data-look="trip"] {
+  --color-enamel: #8fd6da;
+  --color-enamel-deep: #72c6cb;
+  --color-ink: #0e3a44;
+  --color-soft: #1f4f59;
+  --color-accent: #b9321c;
+  --color-accent-deep: #932513;
+  --decor: url("../looks/trip.svg");
+  --pin: url("../looks/mappin.svg");
+  --pin-size: 34px;
+}
+
+[data-look="sports"] {
+  --color-enamel: #1c703a;
+  --color-enamel-deep: #145a2d;
+  --color-ink: #ffffff;
+  --color-soft: #d9f4e0;
+  --color-accent: #ffe14d;
+  --color-accent-deep: #ffeb85;
+  --color-on-accent: #0d3a1d;
+  --font-display: "Atkinson Hyperlegible Next Variable", ui-sans-serif, system-ui, sans-serif;
+  --decor: url("../looks/sports.svg");
+  --pin: url("../looks/medal.svg");
+  --pin-size: 36px;
+}
+
+[data-look="home"] {
+  --color-enamel: #a8401f;
+  --color-enamel-deep: #8a3216;
+  --color-ink: #fff6e8;
+  --color-soft: #ffdcc4;
+  --color-accent: #ffd25e;
+  --color-accent-deep: #ffe08c;
+  --color-on-accent: #4a1a08;
+  --decor: url("../looks/home.svg");
+  --pin: url("../looks/key.svg");
+  --pin-size: 36px;
+}
+
+[data-look="business"] {
+  --color-enamel: #dbe1e6;
+  --color-enamel-deep: #c6ced5;
+  --color-ink: #14202b;
+  --color-soft: #3d4b57;
+  --color-accent: #1746a2;
+  --color-accent-deep: #10347c;
+  --font-display: "Atkinson Hyperlegible Next Variable", ui-sans-serif, system-ui, sans-serif;
+  --decor: url("../looks/business.svg");
+  --pin: url("../looks/clip.svg");
+  --pin-size: 42px;
+}
+
+[data-look="memorial"] {
+  --color-enamel: #34424f;
+  --color-enamel-deep: #283440;
+  --color-ink: #f5f3ee;
+  --color-soft: #cdd6dc;
+  --color-accent: #ecdfc2;
+  --color-accent-deep: #f6eedb;
+  --color-on-accent: #26313b;
+  --font-display: "Atkinson Hyperlegible Next Variable", ui-sans-serif, system-ui, sans-serif;
+  --decor: url("../looks/memorial.svg");
+  --pin: url("../looks/whiteflower.svg");
+  --pin-size: 32px;
+}
+
+[data-look="engagement"] {
+  --color-enamel: #f5ead6;
+  --color-enamel-deep: #e9d9bb;
+  --color-ink: #43220f;
+  --color-soft: #674431;
+  --color-accent: #a32c4c;
+  --color-accent-deep: #82203b;
+  --font-display: "Rozha One", ui-serif, Georgia, serif;
+  --decor: url("../looks/engagement.svg");
+  --pin: url("../looks/ring.svg");
+  --pin-size: 36px;
+}
+
+[data-look="haldi"] {
+  --color-enamel: #f9a826;
+  --color-enamel-deep: #ec9410;
+  --color-ink: #3d1a00;
+  --color-soft: #4f2803;
+  --color-accent: #1b5a2c;
+  --color-accent-deep: #134521;
+  --decor: url("../looks/haldi.svg");
+  --pin: url("../looks/paisley.svg");
+  --pin-size: 34px;
+}
+
+[data-look="sangeet"] {
+  --color-enamel: #b8175f;
+  --color-enamel-deep: #980f4c;
+  --color-ink: #fff8ec;
+  --color-soft: #ffdbe8;
+  --color-accent: #ffcf4d;
+  --color-accent-deep: #ffdc7d;
+  --color-on-accent: #4a0526;
+  --font-display: "Rozha One", ui-serif, Georgia, serif;
+  --decor: url("../looks/sangeet.svg");
+  --pin: url("../looks/note.svg");
+  --pin-size: 32px;
+}
+
+[data-look="diwali"] {
+  --color-enamel: #3a0c22;
+  --color-enamel-deep: #2a0717;
+  --color-ink: #fff3da;
+  --color-soft: #efcfb4;
+  --color-accent: #ffb52e;
+  --color-accent-deep: #ffc862;
+  --color-on-accent: #3a0c22;
+  --font-display: "Rozha One", ui-serif, Georgia, serif;
+  --decor: url("../looks/diwali.svg");
+  --pin: url("../looks/diya.svg");
+  --pin-size: 36px;
+}
+
+[data-look="navratri"] {
+  --color-enamel: #8a1a8c;
+  --color-enamel-deep: #701271;
+  --color-ink: #ffffff;
+  --color-soft: #f8d8f8;
+  --color-accent: #ffc531;
+  --color-accent-deep: #ffd566;
+  --color-on-accent: #4a0a4b;
+  --decor: url("../looks/navratri.svg");
+  --pin: url("../looks/dandiya.svg");
+  --pin-size: 38px;
+}
+
+[data-look="durgapuja"] {
+  --color-enamel: #fff8ee;
+  --color-enamel-deep: #f7e6d2;
+  --color-ink: #4a0d10;
+  --color-soft: #70312f;
+  --color-accent: #c4161c;
+  --color-accent-deep: #9e0f14;
+  --font-display: "Rozha One", ui-serif, Georgia, serif;
+  --decor: url("../looks/durgapuja.svg");
+  --pin: url("../looks/lotus.svg");
+  --pin-size: 36px;
+}
+
+[data-look="ganesh"] {
+  --color-enamel: #ffdf9e;
+  --color-enamel-deep: #fbcd76;
+  --color-ink: #54130f;
+  --color-soft: #6f2d17;
+  --color-accent: #b3161f;
+  --color-accent-deep: #8f0f17;
+  --font-display: "Rozha One", ui-serif, Georgia, serif;
+  --decor: url("../looks/ganesh.svg");
+  --pin: url("../looks/modak.svg");
+  --pin-size: 36px;
+}
+
+[data-look="rakhi"] {
+  --color-enamel: #ffc4a8;
+  --color-enamel-deep: #fcae8a;
+  --color-ink: #4a1030;
+  --color-soft: #682a42;
+  --color-accent: #a3134f;
+  --color-accent-deep: #830d3e;
+  --decor: url("../looks/rakhi.svg");
+  --pin: url("../looks/rakhipin.svg");
+  --pin-size: 42px;
+}
+
+[data-look="janmashtami"] {
+  --color-enamel: #0b4f78;
+  --color-enamel-deep: #083d5e;
+  --color-ink: #fff8e6;
+  --color-soft: #cfe6f2;
+  --color-accent: #ffc94a;
+  --color-accent-deep: #ffd877;
+  --color-on-accent: #06304a;
+  --font-display: "Rozha One", ui-serif, Georgia, serif;
+  --decor: url("../looks/janmashtami.svg");
+  --pin: url("../looks/feather.svg");
+  --pin-size: 38px;
+}
+
+[data-look="sankranti"] {
+  --color-enamel: #84cbf3;
+  --color-enamel-deep: #62b8ea;
+  --color-ink: #0b2a4a;
+  --color-soft: #1d4264;
+  --color-accent: #a91f63;
+  --color-accent-deep: #87164d;
+  --decor: url("../looks/sankranti.svg");
+  --pin: url("../looks/kite.svg");
+  --pin-size: 36px;
+}
+
+[data-look="pongal"] {
+  --color-enamel: #eef2bd;
+  --color-enamel-deep: #dfe598;
+  --color-ink: #33300b;
+  --color-soft: #50501f;
+  --color-accent: #a3430f;
+  --color-accent-deep: #83340a;
+  --decor: url("../looks/pongal.svg");
+  --pin: url("../looks/pot.svg");
+  --pin-size: 36px;
+}
+
+[data-look="onam"] {
+  --color-enamel: #fbf5e3;
+  --color-enamel-deep: #f0e5c6;
+  --color-ink: #2c3a16;
+  --color-soft: #4b5a30;
+  --color-accent: #1f6b35;
+  --color-accent-deep: #175228;
+  --font-display: "Rozha One", ui-serif, Georgia, serif;
+  --decor: url("../looks/onam.svg");
+  --pin: url("../looks/pookalam.svg");
+  --pin-size: 34px;
+}
+
+[data-look="independence"] {
+  --color-enamel: #f6f8fc;
+  --color-enamel-deep: #e2e8f3;
+  --color-ink: #122a57;
+  --color-soft: #3a4d75;
+  --color-accent: #16336b;
+  --color-accent-deep: #0f2550;
+  --decor: url("../looks/independence.svg");
+  --pin: url("../looks/tricolour.svg");
+  --pin-size: 36px;
+}
+
+[data-look="newyear"] {
+  --color-enamel: #16161f;
+  --color-enamel-deep: #0c0c13;
+  --color-ink: #ffffff;
+  --color-soft: #d3d3e0;
+  --color-accent: #f2cf7a;
+  --color-accent-deep: #f7dd9d;
+  --color-on-accent: #1d1a10;
+  --font-display: "Rozha One", ui-serif, Georgia, serif;
+  --decor: url("../looks/newyear.svg");
+  --pin: url("../looks/spark.svg");
+  --pin-size: 34px;
+}
+
+[data-look="valentine"] {
+  --color-enamel: #c8102e;
+  --color-enamel-deep: #a50b24;
+  --color-ink: #ffffff;
+  --color-soft: #ffe3e7;
+  --color-accent: #ffffff;
+  --color-accent-deep: #ffe3e7;
+  --color-on-accent: #a50b24;
+  --font-display: "Rozha One", ui-serif, Georgia, serif;
+  --decor: url("../looks/valentine.svg");
+  --pin: url("../looks/paperheart.svg");
+  --pin-size: 34px;
+}
+
+[data-look="easter"] {
+  --color-enamel: #e6dcf7;
+  --color-enamel-deep: #d5c6ef;
+  --color-ink: #35205c;
+  --color-soft: #553f7c;
+  --color-accent: #7a3fb0;
+  --color-accent-deep: #612f8f;
+  --decor: url("../looks/easter.svg");
+  --pin: url("../looks/egg.svg");
+  --pin-size: 32px;
+}
+
+[data-look="halloween"] {
+  --color-enamel: #f58a2b;
+  --color-enamel-deep: #e97813;
+  --color-ink: #1d0f22;
+  --color-soft: #3a1d2b;
+  --color-accent: #45175f;
+  --color-accent-deep: #341048;
+  --decor: url("../looks/halloween.svg");
+  --pin: url("../looks/pumpkin.svg");
+  --pin-size: 36px;
+}
+
+[data-look="lunar"] {
+  --color-enamel: #a8101a;
+  --color-enamel-deep: #8a0b13;
+  --color-ink: #fff3d2;
+  --color-soft: #ffdcb8;
+  --color-accent: #ffcc4a;
+  --color-accent-deep: #ffd976;
+  --color-on-accent: #5a060c;
+  --font-display: "Rozha One", ui-serif, Georgia, serif;
+  --decor: url("../looks/lunar.svg");
+  --pin: url("../looks/lantern.svg");
+  --pin-size: 38px;
+}
+
+/* Hangs from the top edge, across the whole width. */
+.decor {
+  height: var(--decor-height, 0);
+  background: var(--decor, none) top center / auto 100% repeat-x;
+}
+
+html[data-look] .sheet {
+  background: var(--color-enamel);
+}

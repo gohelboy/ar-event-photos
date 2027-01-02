@@ -1,38 +1,30 @@
-import { forwardRef } from "react";
-import { cn } from "../lib/cn.js";
+import clsx from "clsx";
 
 const VARIANTS = {
-  primary:
-    "bg-copper text-white hover:bg-copper-dark active:bg-copper-dark disabled:bg-copper/40",
-  secondary:
-    "border border-line bg-card text-ink hover:bg-paper-2 active:bg-paper-2 disabled:opacity-40",
-  ghost:
-    "bg-transparent text-ink hover:bg-paper-2 active:bg-paper-2 disabled:opacity-40",
-  danger:
-    "bg-transparent text-danger hover:bg-danger/10 active:bg-danger/10 disabled:opacity-40",
-  dangerSolid:
-    "bg-danger text-white hover:bg-danger/90 active:bg-danger/90 disabled:bg-danger/40",
-  light: "bg-paper text-ink hover:bg-white active:bg-white disabled:opacity-40",
+  primary: "bg-accent px-5 text-on-accent hover:bg-accent-deep active:bg-accent-deep",
+  secondary: "border-2 border-ink px-5 text-ink hover:bg-ink/10 active:bg-ink/10",
+  plain: "underline underline-offset-4 hover:decoration-2",
 };
 
-const Button = forwardRef(function Button(
-  { variant = "primary", className, type = "button", children, ...props },
-  ref,
-) {
+export const buttonClass = (variant, className) =>
+  clsx(
+    "inline-flex min-h-13 items-center justify-center gap-2.5 rounded-xl text-lg font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-50",
+    VARIANTS[variant],
+    className,
+  );
+
+export default function Button({ variant = "primary", className, type = "button", ...props }) {
+  return <button type={type} className={buttonClass(variant, className)} {...props} />;
+}
+
+export function IconButton({ label, className, ...props }) {
   return (
     <button
-      ref={ref}
-      type={type}
-      className={cn(
-        "inline-flex min-h-12 min-w-12 items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold transition-[background-color,opacity] duration-150 touch-manipulation disabled:cursor-not-allowed",
-        VARIANTS[variant],
-        className,
-      )}
+      type="button"
+      aria-label={label}
+      title={label}
+      className={clsx("grid size-12 shrink-0 place-items-center rounded-full", className)}
       {...props}
-    >
-      {children}
-    </button>
+    />
   );
-});
-
-export default Button;
+}

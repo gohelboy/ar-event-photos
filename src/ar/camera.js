@@ -1,31 +1,52 @@
-export function preferTrackingCamera(constraints = {}) {
-  const video =
-    constraints.video && typeof constraints.video === "object"
-      ? { ...constraints.video }
-      : {};
-
-  if (!video.facingMode && !video.deviceId) {
-    video.facingMode = { ideal: "environment" };
+class CameraError extends Error {
+  constructor(reason) {
+    super(reason);
+    this.reason = reason;
   }
-  if (!video.width) video.width = { ideal: 1280 };
-  if (!video.height) video.height = { ideal: 720 };
-
-  return {
-    ...constraints,
-    audio: false,
-    video,
-  };
 }
 
-export function installTrackingCamera() {
-  const media = navigator.mediaDevices;
-  if (!media?.getUserMedia) return () => {};
+const REASONS = {
+  NotAllowedError: "denied",
+  PermissionDeniedError: "denied",
+  SecurityError: "denied",
+  NotFoundError: "missing",
+  DevicesNotFoundError: "missing",
+  NotReadableError: "busy",
+  TrackStartError: "busy",
+  AbortError: "busy",
+};
 
-  const original = media.getUserMedia.bind(media);
-  media.getUserMedia = (constraints) =>
-    original(preferTrackingCamera(constraints || {}));
-
-  return () => {
-    media.getUserMedia = original;
-  };
+export async function openCamera() {
+  if (!window.isSecureContext) throw new CameraError("insecure");
+  if (!navigator.mediaDevices?.getUserMedia) throw new CameraError("unsupported");
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      audio: false,
+      video: {
+        facingMode: { ideal: "environment" },
+        width: { ideal: 1280 },
+        height: { ideal: 720 },
+        frameRate: { ideal: 30 },
+        // Without this, Chrome may crop the picture to fit the size above.
+        resizeMode: { ideal: "none" },
+      },
+    });
+  } catch (error) {
+    throw new CameraError(REASONS[error?.name] || "failed");
+  }
+  const [track] = stream.getVideoTracks();
+  if (abilities(track).focusMode?.includes?.("continuous")) {
+    track.applyConstraints({ advanced: [{ focusMode: "continuous" }] }).catch(() => {});
+  }
+  return stream;
 }
+
+function abilities(track) {
+  return track?.getCapabilities?.() || {};
+}
+
+export const closeCamera = (stream) => stream?.getTracks().forEach((track) => track.stop());
+export const hasTorch = (stream) => Boolean(abilities(stream?.getVideoTracks()[0]).torch);
+export const setTorch = (stream, on) =>
+  stream.getVideoTracks()[0].applyConstraints({ advanced: [{ torch: on }] });

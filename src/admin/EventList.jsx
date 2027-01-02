@@ -1,197 +1,127 @@
+import { useQuery } from "@tanstack/react-query";
+import { LogOut, Plus } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Link, useNavigate, useOutletContext } from "react-router-dom";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CalendarDays, ChevronRight, ImagePlus, Plus, Video } from "lucide-react";
-import { toast } from "sonner";
-import AdminShell from "../components/AdminShell.jsx";
-import Button from "../components/Button.jsx";
-import StatusBadge from "../components/StatusBadge.jsx";
-import { createEvent, listEvents } from "../api/events.js";
-import { queryKeys } from "../api/queries.js";
-import { formatEventDate, photoCountLabel } from "../lib/format.js";
-import { setPageMeta } from "../lib/seo.js";
+import { Link, useOutletContext } from "react-router-dom";
+import { listEvents } from "../api/events.js";
+import BrandMark from "../components/BrandMark.jsx";
+import Button, { buttonClass, IconButton } from "../components/Button.jsx";
+import InstallApp from "../components/InstallApp.jsx";
+import { STATUS, typeOf } from "../eventTypes.js";
+import SamplePrints from "./SamplePrints.jsx";
 
-function EventThumbnails({ photos }) {
-  const preview = photos.slice(0, 3);
-  if (!preview.length) {
-    return (
-      <div className="grid h-24 place-items-center rounded-2xl bg-paper-2 text-muted sm:h-36">
-        <ImagePlus size={28} aria-hidden="true" />
-      </div>
-    );
-  }
+const SEARCH_FROM = 9;
+const PILE = ["-rotate-4", "rotate-3 translate-y-1", "-rotate-2"];
 
+const NewEventLink = ({ className }) => (
+  <Link to="/new" className={buttonClass("primary", className)}><Plus aria-hidden="true" /> New event</Link>
+);
+
+// Each event is a little door, dressed like its own page.
+function EventDoor({ event }) {
+  const photos = event.photos.slice(0, event.photos.length > 2 ? 3 : 2);
   return (
-    <div className="grid h-24 grid-cols-3 gap-2 sm:h-36">
-      {preview.map((photo, index) => (
-        <img
-          key={photo.id}
-          src={photo.url}
-          alt=""
-          width={photo.width || 320}
-          height={photo.height || 240}
-          loading="lazy"
-          decoding="async"
-          className={`h-24 w-full rounded-2xl object-cover sm:h-36 ${preview.length === 1 ? "col-span-3" : ""} ${preview.length === 2 && index === 0 ? "col-span-2" : ""}`}
-        />
-      ))}
-    </div>
+    <li>
+      <Link
+        to={`/admin/${event.id}`}
+        data-look={typeOf(event.type).id}
+        className={`group relative flex h-full min-h-68 flex-col overflow-hidden rounded-2xl bg-enamel px-3 pb-4 min-[380px]:px-4 text-ink inset-ring-2 inset-ring-ink/15 transition-transform duration-200 hover:-translate-y-1 sm:min-h-76 ${event.live ? "" : "saturate-40"}`}
+      >
+        <span className="decor -mx-3 block min-[380px]:-mx-4 shrink-0 [--decor-height:56px]" />
+        <span className="flex flex-1 items-center justify-center py-4">
+          {photos.map((photo, index) => (
+            <span key={photo.id} className={`relative -mx-1.5 transition-transform duration-200 group-hover:rotate-0 ${PILE[index]}`}>
+              <img src={photo.thumb} alt="" className="print h-24 w-19 border-4 object-cover sm:h-28 sm:w-22" />
+              <span className="magnet absolute -top-2 left-1/2 -translate-x-1/2 [--pin-size:22px]" />
+            </span>
+          ))}
+        </span>
+        <span className="line-clamp-3 font-display text-base leading-[1.15] font-extrabold wrap-break-word hyphens-auto [font-synthesis:none] [hyphenate-limit-chars:10] min-[340px]:text-lg min-[380px]:text-xl sm:text-2xl">
+          {event.name}
+        </span>
+        <span className="mt-1 leading-snug text-soft">{STATUS[event.status]}</span>
+      </Link>
+    </li>
+  );
+}
+
+function FirstEvent() {
+  return (
+    <section className="my-auto grid items-center gap-x-14 gap-y-8 py-8 lg:grid-cols-[26rem_1fr]">
+      <div>
+        <h1 className="text-[clamp(2.5rem,11vw,3.75rem)]">Make your photos play</h1>
+        <ol className="mt-5 grid max-w-[36ch] list-decimal gap-2.5 pl-6 text-lg">
+          <li>Add the photos you will print, and one video.</li>
+          <li>Put the QR code where guests can see it.</li>
+          <li>They point a phone at a photo, and the video plays on it.</li>
+        </ol>
+        <NewEventLink className="mt-7 max-sm:hidden sm:w-72" />
+      </div>
+      <SamplePrints className="order-first h-[27dvh] max-lg:short:hidden lg:order-none lg:h-[min(540px,70dvh)]" />
+    </section>
   );
 }
 
 export default function EventList() {
-  const { onLogout } = useOutletContext();
-  const navigate = useNavigate();
-  const queryClient = useQueryClient();
-  const [name, setName] = useState("");
-  const eventsQuery = useQuery({
-    queryKey: queryKeys.events,
-    queryFn: listEvents,
-  });
-  const create = useMutation({
-    mutationFn: createEvent,
-    onSuccess: (created) => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.events });
-      toast.success("Event created");
-      navigate(`/admin/${created.id}`);
-    },
-    onError: (error) => toast.error(error.message),
-  });
-
+  const { onSignOut } = useOutletContext();
+  const [search, setSearch] = useState("");
+  const query = useQuery({ queryKey: ["events"], queryFn: listEvents, staleTime: 0 });
   useEffect(() => {
-    setPageMeta({
-      title: "Events · AR Photo Magnet",
-      description:
-        "Create an event, add photos and one video, then share a guest QR code.",
-      robots: "noindex,nofollow",
-      path: "/",
-    });
+    document.title = "Your events";
   }, []);
 
-  const events = eventsQuery.data?.events || [];
-
-  const onCreate = (event) => {
-    event.preventDefault();
-    if (!name.trim() || create.isPending) return;
-    create.mutate(name);
-  };
+  const events = query.data || [];
+  const term = search.trim().toLowerCase();
+  const shown = events.filter((event) => event.name.toLowerCase().includes(term));
 
   return (
-    <AdminShell onLogout={onLogout} title="Events">
-      <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-        <div className="min-w-0">
-          <p className="text-sm font-semibold uppercase tracking-[0.18em] text-copper">
-            Studio
-          </p>
-          <h1 className="font-display mt-2 text-4xl sm:text-5xl">Events</h1>
-          <p className="mt-3 max-w-xl text-muted">
-            Create an event, add photos and one video, then share the QR code
-            with guests.
-          </p>
+    <div className="flex min-h-dvh flex-col">
+      <header className="page safe-top flex items-center justify-between gap-2">
+        <BrandMark />
+        <div className="flex shrink-0 items-center gap-1">
+          <InstallApp />
+          <IconButton label="Sign out" className="-mr-3 hover:bg-enamel-deep" onClick={onSignOut}>
+            <LogOut aria-hidden="true" />
+          </IconButton>
         </div>
-        <form
-          className="surface flex w-full flex-col gap-3 p-4 sm:flex-row sm:items-end lg:max-w-xl"
-          onSubmit={onCreate}
-        >
-          <label className="grid flex-1 gap-2 text-sm font-medium">
-            Event name
-            <input
-              name="eventName"
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-              placeholder="Wedding reception…"
-              maxLength={80}
-              autoComplete="off"
-              className="min-h-12 rounded-2xl border border-line bg-paper px-4"
-            />
-          </label>
-          <Button
-            type="submit"
-            className="w-full sm:w-auto"
-            disabled={!name.trim() || create.isPending}
-          >
-            <Plus size={16} aria-hidden="true" />
-            {create.isPending ? "Creating…" : "Create event"}
-          </Button>
-        </form>
-      </div>
-
-      {eventsQuery.isLoading ? (
-        <div className="mt-6 grid gap-4 md:grid-cols-2">
-          {[0, 1].map((item) => (
-            <div
-              key={item}
-              className="h-48 animate-pulse rounded-3xl bg-paper-2"
-            />
-          ))}
-        </div>
-      ) : null}
-
-      {eventsQuery.error ? (
-        <p className="mt-6 text-danger" aria-live="polite">
-          {eventsQuery.error.message}
-        </p>
-      ) : null}
-
-      {!eventsQuery.isLoading && !events.length ? (
-        <section className="surface mt-6 border-dashed px-5 py-12 text-center">
-          <ImagePlus
-            className="mx-auto text-copper"
-            size={36}
-            aria-hidden="true"
-          />
-          <h2 className="font-display mt-4 text-3xl">No events yet</h2>
-          <p className="mx-auto mt-3 max-w-md text-muted">
-            Create the first event to upload photos, add a video, and generate a
-            guest QR code.
-          </p>
-        </section>
-      ) : null}
-
-      <section className="mt-6 grid gap-3 md:grid-cols-2 md:gap-4">
-        {events.map((item) => (
-          <Link
-            key={item.id}
-            to={`/admin/${item.id}`}
-            className="surface p-4 text-ink no-underline transition-[background-color] duration-150 hover:bg-paper"
-          >
-            <EventThumbnails photos={item.photos || []} />
-            <div className="mt-4 flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <h2 className="font-display break-words text-2xl">
-                  {item.name}
-                </h2>
-                <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
-                  <span className="inline-flex items-center gap-1">
-                    <CalendarDays size={14} aria-hidden="true" />
-                    {formatEventDate(item.createdAt)}
-                  </span>
-                  <span className="inline-flex items-center gap-1">
-                    <ImagePlus size={14} aria-hidden="true" />
-                    {photoCountLabel((item.photos || []).length)}
-                  </span>
-                  <span className="inline-flex items-center gap-1">
-                    <Video size={14} aria-hidden="true" />
-                    {item.video ? "Video added" : "No video"}
-                  </span>
-                </p>
-              </div>
-              <div className="flex items-center gap-2">
-                <StatusBadge
-                  ready={item.ready}
-                  readyLabel="Ready"
-                  pendingLabel="Setup"
-                />
-                <ChevronRight
-                  className="text-muted md:hidden"
-                  size={18}
-                  aria-hidden="true"
-                />
+      </header>
+      <main className="page flex flex-1 flex-col pb-10">
+        {query.isSuccess && !events.length ? (
+          <FirstEvent />
+        ) : (
+          <>
+            <div className="mt-9 flex flex-wrap items-center justify-between gap-4">
+              <h1 className="text-[clamp(2.5rem,10vw,3.75rem)]">Your events</h1>
+              <div className={`flex gap-4 max-sm:w-full ${events.length < SEARCH_FROM ? "max-sm:hidden" : ""}`}>
+                {events.length >= SEARCH_FROM ? (
+                  <input
+                    type="search"
+                    aria-label="Find an event"
+                    placeholder="Find an event"
+                    value={search}
+                    onChange={(event) => setSearch(event.target.value)}
+                    className="field sm:w-56"
+                  />
+                ) : null}
+                <NewEventLink className="max-sm:hidden" />
               </div>
             </div>
-          </Link>
-        ))}
-      </section>
-    </AdminShell>
+            {query.isLoading ? <p role="status" className="mt-6 text-lg text-soft">Opening…</p> : null}
+            {query.error ? (
+              <div className="mt-6 grid justify-items-start gap-4">
+                <p role="alert" className="text-lg font-bold">{query.error.message}</p>
+                <Button variant="secondary" onClick={() => query.refetch()}>Try again</Button>
+              </div>
+            ) : null}
+            <ul className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4">
+              {shown.map((event) => <EventDoor key={event.id} event={event} />)}
+            </ul>
+            {events.length && !shown.length ? <p>No event is called “{search.trim()}”.</p> : null}
+          </>
+        )}
+      </main>
+      <div className="safe-bottom sticky bottom-0 bg-enamel-deep pt-4 sm:hidden">
+        <div className="page"><NewEventLink className="w-full" /></div>
+      </div>
+    </div>
   );
 }

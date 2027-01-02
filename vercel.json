@@ -1,20 +1,71 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "vite",
+  "installCommand": "npm ci",
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
   "routes": [
+    {
+      "src": "/e/([^/]+)/?",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(WhatsApp|facebookexternalhit|Facebot|Twitterbot|Slackbot|TelegramBot|Discordbot|LinkedInBot).*"
+        }
+      ],
+      "dest": "${BACKEND_URL}/api/guest/$1/preview",
+      "env": [
+        "BACKEND_URL"
+      ]
+    },
     {
       "src": "/api/(.*)",
       "dest": "${BACKEND_URL}/api/$1",
-      "env": ["BACKEND_URL"]
+      "env": [
+        "BACKEND_URL"
+      ]
     },
     {
       "src": "/events/(.*)",
       "dest": "${BACKEND_URL}/events/$1",
-      "env": ["BACKEND_URL"]
+      "env": [
+        "BACKEND_URL"
+      ]
+    }
+  ],
+  "headers": [
+    {
+      "source": "/e/(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/admin/(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/assets/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
     }
   ],
   "rewrites": [
     {
-      "source": "/((?!api/|events/|xr/|assets/|robots\\.txt).*)",
+      "source": "/((?!api/|events/|assets/|icons/|sw\\.js|favicon\\.svg|og\\.jpg|manifest\\.webmanifest|robots\\.txt).*)",
       "destination": "/index.html"
     }
   ]
