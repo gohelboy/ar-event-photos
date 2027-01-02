@@ -30,6 +30,8 @@ function usePlayer(url) {
   return player;
 }
 
+const CHECK_MS = 10_000;
+
 // The camera and the full-screen video close with the phone's back button.
 function useView() {
   const [view, setView] = useState("");
@@ -67,6 +69,8 @@ export default function GuestApp() {
     queryKey: ["guest-event", eventId],
     queryFn: () => getGuestEvent(eventId),
     staleTime: Infinity,
+    // Early guests are let in by themselves once the event opens.
+    refetchInterval: ({ state }) => (state.data && state.data.state !== "ready" ? CHECK_MS : false),
   });
   const event = query.data;
   const ready = event?.state === "ready";
@@ -97,9 +101,9 @@ export default function GuestApp() {
     return (
       <Message
         title={event.name}
-        body={event.state === "paused" ? "This event is closed for now." : "Almost ready. The host is still setting up."}
+        body={event.state === "paused" ? "This event is closed for now. It opens here by itself when the host resumes it." : "Almost ready. This page opens by itself when the host is done."}
       >
-        <Button disabled={query.isFetching} onClick={() => query.refetch()}>Check again</Button>
+        <Button onClick={() => query.refetch()}>Check again</Button>
       </Message>
     );
   }

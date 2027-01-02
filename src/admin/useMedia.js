@@ -6,14 +6,18 @@ import { prepareVideo } from "../media/prepareVideo.js";
 import { resizePhoto } from "../media/resizePhoto.js";
 import { newId } from "../newId.js";
 
-// Asks before the page is closed while something would be lost.
-export function useLeaveWarning(active) {
+// Asks before the page is closed while something would be lost. Returns a
+// click handler that asks the same for links inside the app.
+export function useLeaveWarning(active, question) {
   useEffect(() => {
     if (!active) return undefined;
     const warn = (event) => event.preventDefault();
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
   }, [active]);
+  return (click) => {
+    if (active && !window.confirm(question)) click.preventDefault();
+  };
 }
 
 // Starts converting a video before its event exists, so the wait happens while

@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { lazy, Suspense } from "react";
-import { Navigate, Outlet, Route, Routes } from "react-router-dom";
+import { lazy, Suspense, useLayoutEffect } from "react";
+import { Navigate, Outlet, Route, Routes, useLocation, useNavigationType } from "react-router-dom";
 import { isSignedIn, signOut } from "./api/events.js";
 import Button from "./components/Button.jsx";
 import Message, { ErrorBoundary, Opening } from "./components/Message.jsx";
@@ -31,7 +31,17 @@ function HostPages() {
   return <Outlet context={{ onSignOut: () => signOut().finally(() => setSignedIn(false)) }} />;
 }
 
+// A new page starts at its top; going back keeps the place it was left at.
+function useStartAtTop() {
+  const { pathname } = useLocation();
+  const how = useNavigationType();
+  useLayoutEffect(() => {
+    if (how !== "POP") window.scrollTo(0, 0);
+  }, [pathname, how]);
+}
+
 export default function App() {
+  useStartAtTop();
   return (
     <ErrorBoundary>
       <Suspense fallback={<Opening />}>

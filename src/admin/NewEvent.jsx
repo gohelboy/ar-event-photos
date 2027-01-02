@@ -99,7 +99,10 @@ export default function NewEvent() {
   // "Priya's wedding" already says what it is.
   const type = picked || guessType(name);
   useLook(type);
-  useLeaveWarning(photos.length > 0 || Boolean(video));
+  const onLeave = useLeaveWarning(
+    photos.length > 0 || Boolean(video),
+    "Leave without creating the event? The photos and video you chose will be cleared.",
+  );
   useEffect(() => {
     document.title = "New event";
   }, []);
@@ -140,7 +143,7 @@ export default function NewEvent() {
     >
       <div className="decor shrink-0" aria-hidden="true" />
       <header className="page safe-top">
-        <Link to="/" className="-ml-2 inline-flex min-h-12 items-center gap-2 rounded-lg px-2 font-bold">
+        <Link to="/" onClick={onLeave} className="-ml-2 inline-flex min-h-12 items-center gap-2 rounded-lg px-2 font-bold">
           <ArrowLeft aria-hidden="true" /> Events
         </Link>
       </header>

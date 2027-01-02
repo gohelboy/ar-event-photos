@@ -19,6 +19,18 @@ function loadTargets(url) {
 export const preloadScanner = (event) =>
   Promise.all([import("./photoTracker.js"), import("./videoPlane.js"), loadTargets(event.targetsUrl)]);
 
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+
+// Resolves once the camera picture is really on the screen.
+async function firstPicture(video) {
+  if (video.requestVideoFrameCallback) {
+    await Promise.race([new Promise((resolve) => video.requestVideoFrameCallback(resolve)), wait(1000)]);
+  }
+  await nextFrame();
+  await nextFrame();
+}
+
 // phase: starting, scanning, playing, lost, error
 export function useScanner({ event, player, containerRef, cameraRef, onScan }) {
   const [phase, setPhase] = useState("starting");
@@ -36,10 +48,11 @@ export function useScanner({ event, player, containerRef, cameraRef, onScan }) {
     setPhase("starting");
 
     const start = async () => {
-      // The camera opens first so the guest sees something straight away.
+      // The loading screen stays up until all of this is done.
       const loading = preloadScanner(event);
       loading.catch(() => {});
       await attachCamera();
+      if (current.stopped) return;
       const [{ PhotoTracker }, { VideoPlane }, targets] = await loading;
       if (current.stopped) return;
 
@@ -67,7 +80,9 @@ export function useScanner({ event, player, containerRef, cameraRef, onScan }) {
       Object.assign(current, { tracker, plane });
       tracker.group.add(plane.mesh);
       await tracker.start(targets);
-      if (!current.stopped) setPhase("scanning");
+      await firstPicture(cameraRef.current);
+      // A photo may already have been found behind the loading screen.
+      if (!current.stopped) setPhase((now) => (now === "starting" ? "scanning" : now));
     };
 
     const attachCamera = async () => {

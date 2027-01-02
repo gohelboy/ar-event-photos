@@ -18,8 +18,9 @@ function Settings({ event, save, onClose, deleting, setDeleting }) {
   const [message, setMessage] = useState(event.message);
   const update = useMutation({
     mutationFn: (changes) => updateEvent(event.id, changes),
-    onSuccess: (next) => {
+    onSuccess: (next, changes) => {
       save(next);
+      toast(changes.live === undefined ? "Saved" : next.live ? "Guests can open this event again" : "Paused. Guests can't open it until you resume.");
       onClose();
     },
     onError,
@@ -28,6 +29,7 @@ function Settings({ event, save, onClose, deleting, setDeleting }) {
     mutationFn: () => deleteEvent(event.id),
     onSuccess: () => {
       queryClient.removeQueries({ queryKey: ["events"] });
+      toast("Event deleted");
       navigate("/", { replace: true });
     },
     onError,
@@ -70,8 +72,13 @@ function Settings({ event, save, onClose, deleting, setDeleting }) {
           placeholder={typeOf(type).note}
           className="field"
         />
-        <Button type="submit" className="mt-3" disabled={update.isPending}>Save</Button>
+        <Button type="submit" className="mt-3" disabled={update.isPending}>{update.isPending ? "Saving…" : "Save"}</Button>
       </form>
+      <p className="mt-6 text-soft">
+        {event.live
+          ? "Pausing closes the guest page for now. Nothing is deleted."
+          : "This event is paused, so guests can't open it."}
+      </p>
       <div className="mt-3 grid grid-cols-2 gap-2.5">
         <Button variant="secondary" disabled={update.isPending} onClick={() => update.mutate({ live: !event.live })}>
           {event.live ? "Pause" : "Resume"}

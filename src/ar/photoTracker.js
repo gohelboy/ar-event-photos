@@ -43,6 +43,9 @@ export class PhotoTracker {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     this.renderer.autoClear = false;
+    // Until something is drawn, three.js clears to solid black, which would
+    // cover the live camera until the first photo is found.
+    this.renderer.setClearColor(0x000000, 0);
     this.canvas = this.renderer.domElement;
     this.canvas.className = "ar-canvas";
     container.append(this.canvas);

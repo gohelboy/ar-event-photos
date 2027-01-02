@@ -133,7 +133,10 @@ export default function EventPage() {
     photos.add(files.photos);
     if (files.video) video.start(files.video.file, files.video);
   });
-  useLeaveWarning(Boolean(video.job) || photos.uploads.length > 0);
+  const onLeave = useLeaveWarning(
+    Boolean(video.job) || photos.uploads.length > 0,
+    "Files are still being added. Leave this page anyway?",
+  );
   useEffect(() => {
     if (event) document.title = event.name;
   }, [event]);
@@ -161,7 +164,7 @@ export default function EventPage() {
     <div className="flex min-h-dvh flex-col">
       <div className="decor shrink-0" aria-hidden="true" />
       <header className="page safe-top flex items-center justify-between">
-        <Link to="/" className="-ml-2 flex min-h-12 items-center gap-2 rounded-lg px-2 font-bold">
+        <Link to="/" onClick={onLeave} className="-ml-2 flex min-h-12 items-center gap-2 rounded-lg px-2 font-bold">
           <ArrowLeft aria-hidden="true" /> Events
         </Link>
         <IconButton label="Event settings" className="-mr-3 hover:bg-enamel-deep" onClick={() => setSettingsOpen(true)}>

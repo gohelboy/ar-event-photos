@@ -62,7 +62,7 @@ export default function Scanner({ event, player, onClose, onWatch }) {
   const { phase, torch, muted } = scanner;
   const tip = useTip(phase === "scanning");
   const status = {
-    starting: "Starting the camera",
+    starting: "Getting the camera ready",
     scanning: tip.text,
     playing: "Video playing",
     lost: "Point back at the photo",
@@ -86,6 +86,12 @@ export default function Scanner({ event, player, onClose, onWatch }) {
     <div className="scanner">
       <video ref={cameraRef} className="scanner-camera" playsInline muted aria-hidden="true" />
       <div ref={containerRef} className="absolute inset-0" aria-hidden="true" />
+
+      {phase === "starting" ? (
+        <div className="absolute inset-0 grid place-items-center bg-enamel pb-44 text-ink wide:short:pb-24" aria-hidden="true">
+          <Camera size={56} className="animate-pulse" />
+        </div>
+      ) : null}
 
       {phase === "scanning" || phase === "lost" ? (
         <div className="pointer-events-none absolute inset-0 grid place-items-center pb-44 wide:short:pb-24">
